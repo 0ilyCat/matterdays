@@ -1,0 +1,11 @@
+# WorkBuddy internal files
+.workbuddy/
+workbuddy-md-context.zip
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

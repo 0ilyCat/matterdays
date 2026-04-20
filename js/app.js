@@ -1,0 +1,130 @@
+/* ============================================
+   MatterDays - App Entry
+   SPA路由、视图切换、全局初始化
+   ============================================ */
+
+const App = {
+  currentView: 'dashboard',
+
+  /**
+   * 应用初始化
+   */
+  init() {
+    // 路由监听
+    window.addEventListener('hashchange', () => this.handleRoute());
+
+    // 清空数据按钮
+    const clearBtn = document.getElementById('btn-clear-all');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        if (confirm('确定要清空所有日程数据吗？此操作不可恢复。')) {
+          ScheduleManager.clearAll();
+          Reminder.showToast('🗑️ 所有数据已清空', 'info');
+          this.refreshAll();
+        }
+      });
+    }
+
+    // 初始化 LLM
+    this.initLLM();
+
+    // 处理初始路由
+    this.handleRoute();
+
+    // 初始化提醒
+    Reminder.init();
+
+    console.log('⏰ MatterDays 已启动');
+  },
+
+  /**
+   * 初始化 LLM 相关
+   */
+  initLLM() {
+    // 渲染预设按钮
+    const presetGrid = document.getElementById('llm-preset-grid');
+    if (presetGrid && typeof LLM !== 'undefined') {
+      presetGrid.innerHTML = LLM.presets.map((p, i) =>
+        `<button class="llm-preset-btn" onclick="LLM.applyPreset(${i})">${p.icon} ${p.name}</button>`
+      ).join('');
+    }
+
+    // 更新状态指示器
+    if (typeof LLM !== 'undefined') {
+      LLM.updateStatusIndicator();
+    }
+  },
+
+  /**
+   * 处理路由
+   */
+  handleRoute() {
+    const hash = window.location.hash || '#/';
+    let viewName = 'dashboard';
+
+    if (hash.includes('agent')) viewName = 'agent';
+    else if (hash.includes('calendar')) viewName = 'calendar';
+    else if (hash.includes('mail')) viewName = 'mail';
+
+    this.switchView(viewName);
+  },
+
+  /**
+   * 切换视图
+   */
+  switchView(viewName) {
+    if (this.currentView === viewName) return;
+    this.currentView = viewName;
+
+    // 更新导航高亮
+    document.querySelectorAll('.nav-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.view === viewName);
+    });
+
+    // 切换视图显示
+    document.querySelectorAll('.view').forEach(view => {
+      view.classList.remove('active');
+    });
+
+    const targetView = document.getElementById(`view-${viewName}`);
+    if (targetView) {
+      targetView.classList.add('active');
+    }
+
+    // 初始化/刷新视图
+    switch (viewName) {
+      case 'dashboard':
+        Dashboard.init();
+        break;
+      case 'agent':
+        // Agent is interactive, no auto-refresh needed
+        break;
+      case 'calendar':
+        Calendar.init();
+        break;
+      case 'mail':
+        Mail.init();
+        break;
+    }
+  },
+
+  /**
+   * 导航
+   */
+  navigate(path) {
+    window.location.hash = path;
+  },
+
+  /**
+   * 刷新所有视图
+   */
+  refreshAll() {
+    Dashboard.refresh();
+    Calendar.refresh();
+  }
+};
+
+// 启动应用
+document.addEventListener('DOMContentLoaded', () => {
+  App.init();
+});

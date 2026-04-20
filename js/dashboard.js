@@ -1,0 +1,162 @@
+/* ============================================
+   MatterDays - Dashboard
+   仪表盘：紧急提醒、温度概览、统计
+   ============================================ */
+
+const Dashboard = {
+  /**
+   * 初始化
+   */
+  init() {
+    this._renderGreeting();
+    this._renderUrgent();
+    this._renderTempBar();
+    this._renderStats();
+  },
+
+  /**
+   * 刷新
+   */
+  refresh() {
+    // 重新计算温度
+    ScheduleManager.recalcTemperatures();
+    this._renderUrgent();
+    this._renderTempBar();
+    this._renderStats();
+  },
+
+  /**
+   * 渲染问候语
+   */
+  _renderGreeting() {
+    const greetingEl = document.getElementById('greeting-text');
+    const dateEl = document.getElementById('today-date');
+    if (greetingEl) greetingEl.textContent = Utils.getGreeting();
+    if (dateEl) dateEl.textContent = Utils.getTodayCN();
+  },
+
+  /**
+   * 渲染紧急日程
+   */
+  _renderUrgent() {
+    const container = document.getElementById('urgent-list');
+    if (!container) return;
+
+    const urgent = ScheduleManager.getUrgent(48);
+    const overdue = ScheduleManager.getOverdue().slice(0, 1);
+    const items = [...overdue, ...urgent].slice(0, 4);
+
+    if (items.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="padding:20px">
+          <span class="empty-icon">&#127774;</span>
+          <p>暂无紧急日程，享受当下吧</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = items.map(item => {
+      const isOverdue = new Date(item.datetime) < new Date();
+      return `
+        <div class="urgent-item" onclick="App.navigate('/calendar')">
+          <div class="urgent-item-countdown">
+            ${isOverdue ? '已过期' : Utils.getCountdown(item.datetime)}
+          </div>
+          <div class="urgent-item-info">
+            <div class="urgent-item-title">${this._escapeHtml(item.title)}</div>
+            <div class="urgent-item-time">
+              ${Utils.formatDateTime(item.datetime)} · ${this._escapeHtml(item.source || '')}
+            </div>
+          </div>
+          <div style="
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: ${Utils.getTempColor(item.temperature)};
+            flex-shrink: 0;
+            box-shadow: 0 0 8px ${Utils.getTempColor(item.temperature)};
+          "></div>
+        </div>
+      `;
+    }).join('');
+  },
+
+  /**
+   * 渲染温度概览条
+   */
+  _renderTempBar() {
+    const bar = document.getElementById('temp-bar');
+    if (!bar) return;
+
+    const dist = ScheduleManager.getWeekTemperatureDistribution();
+    const total = dist.urgent + dist.important + dist.normal + dist.low;
+
+    if (total === 0) {
+      bar.innerHTML = `
+        <div style="
+          width: 100%;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--text-muted);
+          font-size: 13px;
+        ">本周暂无日程</div>
+      `;
+      return;
+    }
+
+    let html = '';
+    if (dist.urgent > 0) {
+      html += `<div class="temp-bar-segment" style="width:${(dist.urgent / total * 100).toFixed(1)}%;background:var(--temp-urgent)" title="紧急: ${dist.urgent}"></div>`;
+    }
+    if (dist.important > 0) {
+      html += `<div class="temp-bar-segment" style="width:${(dist.important / total * 100).toFixed(1)}%;background:var(--temp-important)" title="重要: ${dist.important}"></div>`;
+    }
+    if (dist.normal > 0) {
+      html += `<div class="temp-bar-segment" style="width:${(dist.normal / total * 100).toFixed(1)}%;background:var(--temp-normal)" title="普通: ${dist.normal}"></div>`;
+    }
+    if (dist.low > 0) {
+      html += `<div class="temp-bar-segment" style="width:${(dist.low / total * 100).toFixed(1)}%;background:var(--temp-low)" title="低优先: ${dist.low}"></div>`;
+    }
+
+    bar.innerHTML = html;
+  },
+
+  /**
+   * 渲染月度统计
+   */
+  _renderStats() {
+    const stats = ScheduleManager.getStats();
+
+    const animateNumber = (el, target) => {
+      if (!el) return;
+      const start = parseInt(el.textContent) || 0;
+      if (start === target) return;
+      const duration = 500;
+      const startTime = performance.now();
+
+      const animate = (currentTime) => {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = Math.round(start + (target - start) * eased);
+        if (progress < 1) requestAnimationFrame(animate);
+      };
+      requestAnimationFrame(animate);
+    };
+
+    animateNumber(document.getElementById('stat-total'), stats.total);
+    animateNumber(document.getElementById('stat-completed'), stats.completed);
+    animateNumber(document.getElementById('stat-pending'), stats.pending);
+    animateNumber(document.getElementById('stat-overdue'), stats.overdue);
+  },
+
+  _escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+};
