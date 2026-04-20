@@ -46,6 +46,9 @@ const ScheduleManager = {
    * 创建新日程
    */
   create(data) {
+    // 根据类型和优先级自动生成图标
+    const icon = data.icon || Utils.getScheduleIcon(data.type, data.priority);
+
     const schedule = {
       id: Utils.generateId(),
       title: data.title || '未命名日程',
@@ -54,6 +57,7 @@ const ScheduleManager = {
       source: data.source || '手动创建',
       type: data.type || 'other',
       description: data.description || '',
+      icon: icon,
       temperature: 0,
       createdAt: new Date().toISOString(),
       notified: false,

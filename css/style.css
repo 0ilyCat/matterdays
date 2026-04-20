@@ -758,6 +758,66 @@ body {
   flex-wrap: wrap;
 }
 
+/* 图标选择器 */
+.icon-selector {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.icon-btn:hover {
+  transform: scale(1.1);
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.icon-btn.active {
+  border-color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+}
+
+/* 日程卡片图标 */
+.schedule-card-icon {
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.1);
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.schedule-card-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.schedule-card-title {
+  flex: 1;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-md);
+}
+
 /* === Calendar View === */
 .calendar-header {
   display: flex;
@@ -804,10 +864,7 @@ body {
 
 .calendar-day {
   aspect-ratio: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: block;
   border-radius: var(--radius-md);
   background: var(--neu-bg);
   box-shadow:
@@ -816,9 +873,7 @@ body {
   cursor: pointer;
   transition: all var(--transition-fast);
   position: relative;
-  min-height: 48px;
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
+  overflow: hidden;
 }
 
 .calendar-day:hover {
@@ -829,17 +884,16 @@ body {
 }
 
 .calendar-day:active {
-  box-shadow:
-    inset 2px 2px 5px var(--neu-shadow-dark),
-    inset -2px -2px 5px var(--neu-shadow-light);
   transform: translateY(0);
 }
 
 .calendar-day.today {
   background: linear-gradient(135deg, var(--temp-important), var(--temp-urgent));
-  color: white;
   box-shadow: 0 4px 16px rgba(255, 99, 72, 0.3);
-  font-weight: var(--font-weight-bold);
+}
+
+.calendar-day.today .day-label {
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .calendar-day.selected {
@@ -852,18 +906,73 @@ body {
   opacity: 0.3;
 }
 
-.calendar-day-dots {
-  display: flex;
-  gap: 2px;
-  margin-top: 2px;
+/* 日期标签 - 覆盖整个单元格作为背景 */
+.day-label {
   position: absolute;
-  bottom: 4px;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8vmin;
+  font-weight: var(--font-weight-bold);
+  color: rgba(0, 0, 0, 0.08);
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
 }
 
-.day-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
+/* 日程网格 - 覆盖在日期上方 */
+.schedule-grid {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  box-sizing: border-box;
+}
+
+.schedule-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.15s ease;
+  overflow: hidden;
+}
+
+.schedule-cell:not(.empty):not(.completed):hover {
+  transform: scale(1.2);
+}
+
+.schedule-cell.completed {
+  color: rgba(0, 0, 0, 0.15);
+}
+
+.schedule-cell.empty {
+  /* 空格子保持透明 */
+}
+
+.schedule-cell.extra {
+  font-weight: bold;
+  color: rgba(0, 0, 0, 0.3);
+}
+
+/* 旧样式兼容 - 隐藏 */
+.calendar-day-dots,
+.day-dot,
+.calendar-day-icons,
+.day-icon,
+.day-icon-more,
+.day-icon-spacer {
+  display: none !important;
 }
 
 /* Day Detail Panel */
@@ -908,18 +1017,6 @@ body {
 
 .schedule-card.completed {
   opacity: 0.5;
-}
-
-.schedule-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-xs);
-}
-
-.schedule-card-title {
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--font-size-md);
 }
 
 .schedule-card-time {

@@ -332,6 +332,8 @@ const Agent = {
 
     const mainDate = result.dates[0] || { full: '', dateStr: '', timeStr: '' };
     const eventTitle = result.events[0]?.title || '未识别事件';
+    const eventType = result.events[0]?.type || 'other';
+    const eventIcon = Utils.getScheduleIcon(eventType, result.priority);
 
     content.innerHTML = `
       <div class="result-field">
@@ -360,12 +362,28 @@ const Agent = {
         <span class="result-field-label">📂 事件类型</span>
         <span class="result-field-value">
           <select id="result-type">
-            <option value="deadline" ${(result.events[0]?.type || '') === 'deadline' ? 'selected' : ''}>截止日期</option>
-            <option value="interview" ${(result.events[0]?.type || '') === 'interview' ? 'selected' : ''}>面试</option>
-            <option value="meeting" ${(result.events[0]?.type || '') === 'meeting' ? 'selected' : ''}>会议</option>
-            <option value="reminder" ${(result.events[0]?.type || '') === 'reminder' ? 'selected' : ''}>提醒</option>
-            <option value="other" ${(result.events[0]?.type || '') === 'other' || !result.events[0]?.type ? 'selected' : ''}>其他</option>
+            <option value="deadline" ${eventType === 'deadline' ? 'selected' : ''}>截止日期</option>
+            <option value="interview" ${eventType === 'interview' ? 'selected' : ''}>面试</option>
+            <option value="meeting" ${eventType === 'meeting' ? 'selected' : ''}>会议</option>
+            <option value="reminder" ${eventType === 'reminder' ? 'selected' : ''}>提醒</option>
+            <option value="other" ${eventType === 'other' || !eventType ? 'selected' : ''}>其他</option>
           </select>
+        </span>
+      </div>
+      <div class="result-field">
+        <span class="result-field-label">🎨 图标样式</span>
+        <span class="result-field-value">
+          <div class="icon-selector" id="icon-selector">
+            <button class="icon-btn ${eventIcon === '⏰' ? 'active' : ''}" data-icon="⏰">⏰</button>
+            <button class="icon-btn ${eventIcon === '💼' ? 'active' : ''}" data-icon="💼">💼</button>
+            <button class="icon-btn ${eventIcon === '📅' ? 'active' : ''}" data-icon="📅">📅</button>
+            <button class="icon-btn ${eventIcon === '📝' ? 'active' : ''}" data-icon="📝">📝</button>
+            <button class="icon-btn ${eventIcon === '🔔' ? 'active' : ''}" data-icon="🔔">🔔</button>
+            <button class="icon-btn ${eventIcon === '🎯' ? 'active' : ''}" data-icon="🎯">🎯</button>
+            <button class="icon-btn ${eventIcon === '📌' ? 'active' : ''}" data-icon="📌">📌</button>
+            <button class="icon-btn ${eventIcon === '💡' ? 'active' : ''}" data-icon="💡">💡</button>
+          </div>
+          <input type="hidden" id="result-icon" value="${eventIcon}" />
         </span>
       </div>
       <div class="result-field">
@@ -384,6 +402,22 @@ const Agent = {
       </div>` : ''}
     `;
 
+    // 绑定图标选择事件
+    setTimeout(() => {
+      const iconBtns = document.querySelectorAll('.icon-btn');
+      iconBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          iconBtns.forEach(b => {
+            b.classList.remove('active');
+            b.style.background = '';
+          });
+          btn.classList.add('active');
+          btn.style.background = 'rgba(255,255,255,0.3)';
+          document.getElementById('result-icon').value = btn.dataset.icon;
+        });
+      });
+    }, 0);
+
     resultCard.classList.remove('hidden');
   },
 
@@ -397,6 +431,7 @@ const Agent = {
     const datetimeStr = document.getElementById('result-datetime')?.value?.trim();
     const priority = document.getElementById('result-priority')?.value;
     const type = document.getElementById('result-type')?.value;
+    const icon = document.getElementById('result-icon')?.value || Utils.getScheduleIcon(type, priority);
     const source = document.getElementById('result-source')?.value?.trim();
 
     if (!title || !datetimeStr) {
@@ -416,11 +451,12 @@ const Agent = {
       datetime,
       priority,
       type,
+      icon,
       source: source || '手动创建',
       description: this.currentResult.rawText?.substring(0, 200) || ''
     });
 
-    Reminder.showToast('✅ 日程已添加！', 'success');
+    Reminder.showToast(`✅ 日程已添加！${icon}`, 'success');
     this.reset();
 
     // 刷新其他视图

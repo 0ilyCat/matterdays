@@ -5,6 +5,7 @@
 
 const App = {
   currentView: 'dashboard',
+  _isClearingAll: false,  // 防抖标志
 
   /**
    * 应用初始化
@@ -12,18 +13,6 @@ const App = {
   init() {
     // 路由监听
     window.addEventListener('hashchange', () => this.handleRoute());
-
-    // 清空数据按钮
-    const clearBtn = document.getElementById('btn-clear-all');
-    if (clearBtn) {
-      clearBtn.addEventListener('click', () => {
-        if (confirm('确定要清空所有日程数据吗？此操作不可恢复。')) {
-          ScheduleManager.clearAll();
-          Reminder.showToast('🗑️ 所有数据已清空', 'info');
-          this.refreshAll();
-        }
-      });
-    }
 
     // 初始化 LLM
     this.initLLM();
@@ -121,6 +110,26 @@ const App = {
   refreshAll() {
     Dashboard.refresh();
     Calendar.refresh();
+  },
+
+  /**
+   * 清空所有数据（带防抖）
+   */
+  clearAllData() {
+    // 防抖：如果正在清除则忽略
+    if (this._isClearingAll) return;
+    this._isClearingAll = true;
+
+    if (confirm('确定要清空所有日程数据吗？此操作不可恢复。')) {
+      ScheduleManager.clearAll();
+      Reminder.showToast('🗑️ 所有数据已清空', 'info');
+      this.refreshAll();
+    }
+
+    // 延迟重置防抖标志，防止快速连续点击
+    setTimeout(() => {
+      this._isClearingAll = false;
+    }, 500);
   }
 };
 

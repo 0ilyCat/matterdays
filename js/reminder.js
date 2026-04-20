@@ -6,6 +6,7 @@
 const Reminder = {
   snoozeUntil: null,
   reminderTimer: null,
+  currentItems: [], // 当前弹窗中的日程项
 
   /**
    * 初始化提醒系统
@@ -103,6 +104,9 @@ const Reminder = {
 
     if (!modal || !body) return;
 
+    // 保存当前日程项
+    this.currentItems = items;
+
     body.innerHTML = items.map(item => {
       const isOverdue = new Date(item.datetime) < new Date();
       return `
@@ -136,6 +140,40 @@ const Reminder = {
     this.snoozeUntil = new Date(Date.now() + 30 * 60 * 1000).toISOString(); // 30分钟后
     this.dismissModal();
     this.showToast('💡 30分钟后再次提醒你', 'info');
+  },
+
+  /**
+   * 完成所有提醒的日程
+   */
+  complete() {
+    if (this.currentItems.length === 0) {
+      this.dismissModal();
+      return;
+    }
+    this.currentItems.forEach(item => {
+      ScheduleManager.toggleComplete(item.id);
+    });
+    this.dismissModal();
+    this.showToast('✓ 已完成', 'success');
+    App.refreshAll();
+  },
+
+  /**
+   * 删除所有提醒的日程
+   */
+  remove() {
+    if (this.currentItems.length === 0) {
+      this.dismissModal();
+      return;
+    }
+    if (confirm(`确定要删除这 ${this.currentItems.length} 个日程吗？`)) {
+      this.currentItems.forEach(item => {
+        ScheduleManager.remove(item.id);
+      });
+      this.dismissModal();
+      this.showToast('🗑️ 已删除', 'info');
+      App.refreshAll();
+    }
   },
 
   /**

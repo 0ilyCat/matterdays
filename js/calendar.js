@@ -85,16 +85,54 @@ const Calendar = {
       if (isToday) classes += ' today';
       if (isSelected) classes += ' selected';
 
-      let dots = '';
+      let scheduleGrid = '';
       if (daySchedules.length > 0) {
-        dots = '<div class="calendar-day-dots">';
-        daySchedules.slice(0, 4).forEach(s => {
-          dots += `<span class="day-dot" style="background:${Utils.getTempColor(s.temperature)}"></span>`;
-        });
-        dots += '</div>';
+        const count = daySchedules.length;
+        // 根据日程数量动态计算网格大小
+        let gridSize, maxDisplay;
+        if (count === 1) {
+          gridSize = 1; maxDisplay = 1;
+        } else if (count <= 4) {
+          gridSize = 2; maxDisplay = 4;
+        } else if (count <= 9) {
+          gridSize = 3; maxDisplay = 9;
+        } else {
+          gridSize = 3; maxDisplay = 9;
+        }
+
+        const extraCount = count - 9;
+        const displayCount = Math.min(count, maxDisplay);
+
+        // 根据网格大小调整间距
+        const gap = gridSize === 1 ? '0' : (gridSize === 2 ? '2px' : '1px');
+
+        scheduleGrid = `<div class="schedule-grid" style="grid-template-columns: repeat(${gridSize}, 1fr); grid-template-rows: repeat(${gridSize}, 1fr); gap: ${gap};">`;
+
+        for (let i = 0; i < maxDisplay; i++) {
+          if (i < displayCount) {
+            const s = daySchedules[i];
+            const icon = s.icon || Utils.getScheduleIcon(s.type, s.priority);
+            // 只有未完成的日程显示图标
+            const displayIcon = s.completed ? '✓' : icon;
+            const cellClass = s.completed ? 'schedule-cell completed' : 'schedule-cell';
+            scheduleGrid += `<span class="${cellClass}" data-id="${s.id}" title="${s.title}">${displayIcon}</span>`;
+          } else {
+            scheduleGrid += '<span class="schedule-cell empty"></span>';
+          }
+        }
+
+        // 如果超过9个，显示 +N
+        if (extraCount > 0) {
+          scheduleGrid += `<span class="schedule-cell extra" title="还有${extraCount}个日程">+${extraCount}</span>`;
+        }
+
+        scheduleGrid += '</div>';
       }
 
-      html += `<div class="${classes}" onclick="Calendar.selectDate('${dateStr}')" title="${daySchedules.length ? daySchedules.length + '个日程' : ''}">${day}${dots}</div>`;
+      // 日期文字覆盖在最上层，带半透明背景
+      const dayLabel = `<span class="day-label">${day}</span>`;
+
+      html += `<div class="${classes}" onclick="Calendar.selectDate('${dateStr}')" title="${daySchedules.length ? daySchedules.length + '个日程' : ''}">${scheduleGrid}${dayLabel}</div>`;
     }
 
     // 下月填充
@@ -156,16 +194,20 @@ const Calendar = {
 
     list.innerHTML = daySchedules.map(s => {
       const isOverdue = new Date(s.datetime) < new Date();
+      const icon = s.icon || Utils.getScheduleIcon(s.type, s.priority);
+      const tempColor = Utils.getTempColor(s.temperature);
+
       return `
         <div class="schedule-card priority-${s.priority} ${s.completed ? 'completed' : ''}">
           <div class="schedule-card-header">
+            <span class="schedule-card-icon">${icon}</span>
             <span class="schedule-card-title">${this._escapeHtml(s.title)}</span>
             ${s.completed ? '<span style="color:var(--temp-relaxed);font-size:12px">✅ 已完成</span>' : ''}
           </div>
           <div class="schedule-card-time">
             ${isOverdue && !s.completed ? '<span style="color:var(--temp-urgent)">⚠️ </span>' : ''}
             ${Utils.formatDateTime(s.datetime)}
-            <span style="margin-left:8px;color:${Utils.getTempColor(s.temperature)};font-size:12px">
+            <span style="margin-left:8px;color:${tempColor};font-size:12px">
               ${Utils.getCountdown(s.datetime)}
             </span>
           </div>

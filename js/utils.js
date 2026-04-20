@@ -179,5 +179,68 @@ const Utils = {
    */
   getFirstDayOfMonth(year, month) {
     return new Date(year, month, 1).getDay();
+  },
+
+  /**
+   * 根据事件类型获取日程图标
+   */
+  getScheduleIcon(type, priority, customIcon) {
+    // 如果有自定义图标，优先使用
+    if (customIcon) return customIcon;
+
+    // 根据类型匹配图标
+    const iconMap = {
+      deadline: ['⏰', '📌', '⚡', '🚨'],
+      interview: ['💼', '🎯', '📋', '🤝'],
+      meeting: ['📅', '🏢', '💬', '📊'],
+      exam: ['📝', '✍️', '📚', '🎓'],
+      reminder: ['🔔', '💡', '📌', '⭐'],
+      other: ['📌', '💫', '🔹', '○']
+    };
+
+    // 根据优先级选择不同风格
+    const icons = iconMap[type] || iconMap.other;
+    const priIndex = { high: 0, medium: 1, low: 2 };
+
+    // 同一类型不同优先级用不同图标
+    return icons[priIndex[priority] || 1] || icons[0];
+  },
+
+  /**
+   * 根据事件类型和优先级获取日程颜色
+   */
+  getScheduleColor(type, priority, temperature) {
+    // 如果有自定义颜色，优先使用
+    // 基于温度的颜色（最高优先级）
+    if (temperature >= 80) return '#FF4757';
+    if (temperature >= 60) return '#FF6348';
+    if (temperature >= 40) return '#FECA57';
+    if (temperature >= 20) return '#54A0FF';
+    if (temperature > 0) return '#2ED573';
+
+    // 基于类型+优先级的默认颜色
+    const colorMap = {
+      deadline: { high: '#FF4757', medium: '#FF6348', low: '#FECA57' },
+      interview: { high: '#9B59B6', medium: '#A55EEA', low: '#D4A5FF' },
+      meeting: { high: '#3498DB', medium: '#5DADE2', low: '#85C1E9' },
+      exam: { high: '#E74C3C', medium: '#E67E22', low: '#F39C12' },
+      reminder: { high: '#1ABC9C', medium: '#2ECC71', low: '#58D68D' },
+      other: { high: '#FF4757', medium: '#54A0FF', low: '#95A5A6' }
+    };
+
+    const typeColors = colorMap[type] || colorMap.other;
+    return typeColors[priority] || typeColors.medium;
+  },
+
+  /**
+   * 获取图标对应的背景色（浅色版本）
+   */
+  getIconBgColor(color) {
+    // 将 HEX 颜色转为 RGBA 半透明版本
+    const hex = color.replace('#', '');
+    const r = parseInt(hex.substr(0, 2), 16);
+    const g = parseInt(hex.substr(2, 2), 16);
+    const b = parseInt(hex.substr(4, 2), 16);
+    return `rgba(${r}, ${g}, ${b}, 0.15)`;
   }
 };
