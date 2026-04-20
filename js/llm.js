@@ -175,8 +175,19 @@ const LLM = {
    * 构造消息列表
    */
   buildMessages(text) {
+    // 使用浏览器本地时区，自动适应用户所在地区
     const now = new Date();
-    const currentTime = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+    const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    const y = now.getFullYear();
+    const M = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    const s = String(now.getSeconds()).padStart(2, '0');
+    const w = weekDays[now.getDay()];
+
+    const currentTime = `${y}-${M}-${d} ${h}:${m}:${s}（${w}）`;
 
     const systemPrompt = this.SYSTEM_PROMPT.replace('{CURRENT_TIME}', currentTime);
 

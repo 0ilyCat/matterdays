@@ -9,6 +9,10 @@ const Dashboard = {
    */
   init() {
     this._renderGreeting();
+    // 天气卡片由 Weather 模块独立渲染，此处确保卡片可见
+    if (typeof Weather !== 'undefined' && Weather._renderWeatherCard) {
+      Weather._renderWeatherCard();
+    }
     this._renderUrgent();
     this._renderTempBar();
     this._renderStats();

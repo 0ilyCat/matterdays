@@ -1733,6 +1733,322 @@ body {
   background: rgba(0, 0, 0, 0.2);
 }
 
+/* ============================================
+   Weather System - 天气背景系统
+   粒子动画、天气卡片、城市选择器
+   ============================================ */
+
+/* === Weather CSS Variables === */
+:root {
+  --weather-bg-gradient: var(--bg-gradient);
+  --weather-overlay-color: rgba(255, 255, 255, 0);
+  --weather-navbar-tint: transparent;
+  --weather-text-color: var(--text-primary);
+}
+
+/* === Weather Particles Container === */
+.weather-particles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+/* === Particle Base === */
+.particle {
+  position: absolute;
+  will-change: transform, opacity;
+}
+
+/* === Raindrop Particles === */
+.raindrop {
+  width: 2px;
+  background: linear-gradient(to bottom, transparent, rgba(174, 194, 224, 0.6), rgba(174, 194, 224, 0.9));
+  border-radius: 0 0 50% 50%;
+  animation: rainFall linear forwards;
+}
+.raindrop.light {
+  width: 1px;
+  opacity: 0.25 !important;
+  background: linear-gradient(to bottom, transparent, rgba(200, 215, 235, 0.4));
+}
+.raindrop.heavy {
+  width: 2.5px;
+  background: linear-gradient(to bottom, transparent, rgba(160, 190, 230, 0.7), rgba(180, 210, 240, 1));
+}
+.raindrop.freezing {
+  width: 2px;
+  background: linear-gradient(to bottom, transparent, rgba(180, 220, 255, 0.5), rgba(200, 235, 255, 0.8));
+}
+
+@keyframes rainFall {
+  0% { transform: translateY(0) translateX(0); }
+  20% { transform: translateY(20vh) translateX(-3px); }
+  40% { transform: translateY(40vh) translateX(2px); }
+  60% { transform: translateY(60vh) translateX(-2px); }
+  80% { transform: translateY(80vh) translateX(3px); }
+  100% { transform: translateY(105vh) translateX(-1px); opacity: 0; }
+}
+
+/* === Snowflake Particles === */
+.snowflake {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(220, 240, 255, 0.6) 60%, transparent 100%);
+  animation: snowFall linear forwards;
+  box-shadow: 0 0 3px rgba(255, 255, 255, 0.5);
+}
+.snowflake.light {
+  box-shadow: none;
+  opacity: 0.35 !important;
+}
+.snowflake.heavy {
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+}
+
+@keyframes snowFall {
+  0% { transform: translateY(0) translateX(0) rotate(0deg); }
+  15% { transform: translateY(15vh) translateX(15px) rotate(45deg); }
+  30% { transform: translateY(30vh) translateX(-10px) rotate(90deg); }
+  45% { transform: translateY(45vh) translateX(18px) rotate(180deg); }
+  60% { transform: translateY(60vh) translateX(-12px) rotate(270deg); }
+  75% { transform: translateY(75vh) translateX(10px) rotate(315deg); }
+  100% { transform: translateY(105vh) translateX(-5px) rotate(360deg); opacity: 0; }
+}
+
+/* === Cloud Particles === */
+.cloud {
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.08) 50%, transparent 70%);
+  filter: blur(30px);
+  animation: cloudDrift linear forwards;
+}
+.cloud.dense {
+  background: radial-gradient(ellipse, rgba(200, 210, 225, 0.35) 0%, rgba(180, 195, 215, 0.12) 50%, transparent 70%);
+  filter: blur(40px);
+}
+
+@keyframes cloudDrift {
+  0% { transform: translateX(0); opacity: 0; }
+  5% { opacity: 1; }
+  80% { opacity: 0.9; }
+  100% { transform: translateX(calc(100vw + 300px)); opacity: 0; }
+}
+
+/* === Fog Particles === */
+.fog-particle {
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(230, 225, 220, 0.3) 0%, rgba(220, 215, 210, 0.1) 50%, transparent 70%);
+  filter: blur(25px);
+  animation: fogDrift ease-in-out infinite alternate;
+}
+
+@keyframes fogDrift {
+  0% { transform: translateX(-20px) scale(1); }
+  100% { transform: translateX(20px) scale(1.08); }
+}
+
+/* === Lightning Flash === */
+.lightning-flash {
+  animation: lightningBurst 0.2s ease-out !important;
+}
+
+@keyframes lightningBurst {
+  0% { background: inherit; }
+  10% { background: rgba(255, 255, 255, 0.7) !important; }
+  20% { background: inherit; }
+  40% { background: rgba(200, 220, 255, 0.4) !important; }
+  60% { background: inherit; }
+  100% { background: inherit; }
+}
+
+/* === Weather Card (Dashboard) === */
+.weather-card {
+  display: flex;
+  align-items: center;
+  min-height: 88px;
+  padding: var(--space-lg) var(--space-xl);
+  margin-bottom: var(--space-lg);
+  border-left: 4px solid var(--temp-low);
+  overflow: hidden;
+  position: relative;
+  transition: border-color 1s ease;
+}
+.weather-card.hidden { display: none; }
+
+.weather-card-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.weather-left {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.weather-icon {
+  font-size: 36px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+  animation: iconPulse 4s ease-in-out infinite;
+}
+
+@keyframes iconPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.weather-temp {
+  font-size: 38px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.weather-right {
+  text-align: right;
+}
+
+.weather-desc {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.weather-city {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.city-name {
+  cursor: default;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+.city-name:hover {
+  color: var(--text-primary);
+}
+
+.city-change-btn {
+  font-size: 14px;
+  padding: 2px 5px;
+  border: none;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+  line-height: 1;
+}
+.city-change-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+  color: var(--text-primary);
+}
+
+.weather-loading {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--font-size-md);
+  padding: 16px 0;
+}
+
+/* === City Selector Modal === */
+.city-selector-content {
+  width: 90%;
+  max-width: 420px;
+  animation: modalSlideUp 0.4s ease;
+}
+
+.city-search-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  outline: none;
+  transition: all 0.2s ease;
+  margin-bottom: var(--space-sm);
+  box-sizing: border-box;
+}
+.city-search-input:focus {
+  border-color: rgba(84, 160, 255, 0.5);
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 0 3px rgba(84, 160, 255, 0.1);
+}
+.city-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.city-search-results {
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.city-search-hint {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  padding: 24px 0;
+}
+
+.city-result-item {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  font-size: var(--font-size-md);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+.city-result-item:hover {
+  background: rgba(84, 160, 255, 0.12);
+  border-color: rgba(84, 160, 255, 0.25);
+  color: var(--text-primary);
+}
+.city-result-name {
+  font-weight: var(--font-weight-medium);
+}
+
+/* === Responsive - Weather === */
+@media (max-width: 768px) {
+  .weather-card {
+    padding: var(--space-md);
+    min-height: 72px;
+  }
+
+  .weather-icon { font-size: 28px; }
+  .weather-temp { font-size: 30px; }
+  .weather-desc { font-size: var(--font-size-sm); }
+
+  .city-name { max-width: 100px; font-size: var(--font-size-xs); }
+
+  .city-selector-content {
+    max-width: 92vw;
+  }
+}
+
 /* === Responsive === */
 @media (max-width: 768px) {
   .navbar {

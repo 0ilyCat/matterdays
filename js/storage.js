@@ -8,7 +8,8 @@ const Storage = {
     SCHEDULES: 'matterdays_schedules',
     SETTINGS: 'matterdays_settings',
     FILTER: 'matterdays_filter',
-    LLM_SETTINGS: 'matterdays_llm_settings'
+    LLM_SETTINGS: 'matterdays_llm_settings',
+    WEATHER_LOCATION: 'matterdays_weather_location'
   },
 
   /**

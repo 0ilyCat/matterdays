@@ -14,6 +14,11 @@ const App = {
     // 路由监听
     window.addEventListener('hashchange', () => this.handleRoute());
 
+    // 初始化天气背景（异步，不阻塞UI）
+    if (typeof Weather !== 'undefined') {
+      Weather.init();
+    }
+
     // 初始化 LLM
     this.initLLM();
 

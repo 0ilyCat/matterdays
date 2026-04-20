@@ -7,12 +7,15 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- Background decorative blobs -->
+  <!-- Background decoration (weather overlay) -->
   <div class="bg-decoration">
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
     <div class="blob blob-3"></div>
   </div>
+
+  <!-- Weather Particles Container -->
+  <div id="weather-particles" class="weather-particles"></div>
 
   <!-- Navigation -->
   <nav class="navbar">
@@ -58,6 +61,11 @@
         <div class="welcome-section">
           <h1 class="welcome-title" id="greeting-text">晚上好</h1>
           <p class="welcome-date" id="today-date"></p>
+        </div>
+
+        <!-- Weather Card -->
+        <div class="card glass-card weather-card" id="weather-card">
+          <div class="weather-loading">正在获取天气...</div>
         </div>
 
         <!-- Urgent Reminders -->
@@ -259,6 +267,26 @@
   <!-- Toast Container -->
   <div id="toast-container"></div>
 
+  <!-- City Selector Modal -->
+  <div class="modal-overlay hidden" id="city-selector-modal">
+    <div class="card glass-card city-selector-content">
+      <div class="modal-header">
+        <span class="modal-icon">🌍</span>
+        <h2 class="modal-title">切换城市</h2>
+        <button class="btn-icon modal-close" onclick="Weather.closeCitySelector()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="city-search-input" class="city-search-input"
+          placeholder="输入城市名称，如 上海、东京、New York..."
+          oninput="Weather.onCitySearchInput(this.value)"
+          onkeydown="if(event.key==='Enter')Weather.onCitySearchInput(this.value)">
+        <div id="city-search-results" class="city-search-results">
+          <div class="city-search-hint">输入城市名称搜索...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Reminder Modal -->
   <div class="modal-overlay hidden" id="reminder-modal">
     <div class="card glass-card reminder-modal-content">
@@ -327,6 +355,7 @@
   <script src="js/calendar.js"></script>
   <script src="js/dashboard.js"></script>
   <script src="js/mail.js"></script>
+  <script src="js/weather.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
