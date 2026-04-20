@@ -556,13 +556,6 @@ body {
   display: inline-block;
 }
 
-/* Quick Actions */
-.quick-actions {
-  display: flex;
-  gap: var(--space-md);
-  margin-bottom: var(--space-lg);
-  flex-wrap: wrap;
-}
 
 /* Stats Row */
 .stats-row {
