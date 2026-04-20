@@ -1865,45 +1865,29 @@ body {
   100% { background: inherit; }
 }
 
-/* === Weather Card (Dashboard) === */
+/* === Weather Card (Dashboard) - 扁平结构，减少容器层级 === */
 .weather-card {
   display: flex;
   align-items: center;
-  min-height: 88px;
-  padding: var(--space-lg) var(--space-xl);
+  gap: 12px;
+  min-height: 72px;
+  padding: var(--space-md) var(--space-lg);
   margin-bottom: var(--space-lg);
   border-left: 4px solid var(--temp-low);
   overflow: hidden;
   position: relative;
-  transition: border-color 1s ease;
+  transition: border-color 1.5s ease, background 0.3s ease;
 }
 .weather-card.hidden { display: none; }
 
-.weather-card-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-}
-
-.weather-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-/* 温度+描述 纵向排列 */
-.weather-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+/* 扁平子元素直接排列：icon | temp | desc | city | btn | badge */
 
 .weather-icon {
-  font-size: 36px;
+  font-size: 32px;
   line-height: 1;
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
   animation: iconPulse 4s ease-in-out infinite;
+  flex-shrink: 0;
 }
 
 @keyframes iconPulse {
@@ -1912,56 +1896,44 @@ body {
 }
 
 .weather-temp {
-  font-size: 38px;
+  font-size: 34px;
   font-weight: 800;
   color: var(--text-primary);
   line-height: 1;
   letter-spacing: -1px;
+  flex-shrink: 0;
 }
 
-.weather-right {
-  text-align: right;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+.weather-desc {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  padding-left: 4px;
+  border-left: 2px solid var(--glass-border);
+  flex-shrink: 0;
 }
 
 .weather-city {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+  margin-right: auto; /* 把右侧元素推到右边 */
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
-}
-
-.city-name {
-  cursor: default;
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color 0.2s ease;
-  font-weight: var(--font-weight-medium);
-}
-.city-name:hover {
-  color: var(--text-primary);
+  font-weight: 500;
 }
 
 .city-change-btn {
-  font-size: 14px;
-  padding: 2px 5px;
+  font-size: 13px;
+  padding: 3px 6px;
   border: none;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   transition: all 0.2s ease;
   line-height: 1;
+  flex-shrink: 0;
 }
 .city-change-btn:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.25);
   color: var(--text-primary);
 }
 
@@ -2037,21 +2009,22 @@ body {
 }
 
 /* === Responsive - Weather === */
+/* === Responsive - Weather Card === */
 @media (max-width: 768px) {
   .weather-card {
-    padding: var(--space-md);
-    min-height: 72px;
+    padding: var(--space-sm) var(--space-md);
+    gap: 8px;
+    min-height: 60px;
   }
 
-  .weather-icon { font-size: 28px; }
-  .weather-temp { font-size: 30px; }
-  .weather-desc { font-size: var(--font-size-sm); }
+  .weather-icon { font-size: 26px; }
+  .weather-temp { font-size: 28px; }
+  .weather-desc { display: none; }
+  .weather-city { font-size: var(--font-xs); max-width: 80px; overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+  .tod-badge { font-size: 10px; padding: 2px 6px; }
+  .city-change-btn { display: none; }
 
-  .city-name { max-width: 100px; font-size: var(--font-size-xs); }
-
-  .city-selector-content {
-    max-width: 92vw;
-  }
+  .city-selector-content { max-width: 92vw; }
 }
 
 /* ============================================
@@ -2074,20 +2047,37 @@ body {
   --ambience-brightness: 1.0;
   --ambience-contrast: 1.0;
   --ambience-blob-opacity: 0.4;
+
+  /* ===== 对比度自适应系统（由 JS 根据背景亮度动态注入） =====
+   * 暗背景时：浅色文字 (#F0F0F8 / #B8BCC8)
+   * 亮背景时：深色文字 (#1E2230 / #555B70)
+   * 所有全局文字色都基于这些变量，确保任何天气×时段组合可读
+   */
+  --ambience-text-primary: #2D3436;     /* fallback = 原始深色 */
+  --ambience-text-secondary: #636E72;
+  --ambience-text-muted: #B2BEC3;
+  --ambience-card-bg: rgba(255,255,255,0.18);
+  --ambience-card-border: rgba(255,255,255,0.35);
+  --ambience-is-dark: 0;
 }
 
-/* === 时段指示器 (Ambience Card Enhancement) === */
-.ambience-time-indicator {
+/* === 时段徽章 (扁平内联) === */
+.tod-badge {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 10px;
+  gap: 2px;
+  padding: 3px 10px;
   border-radius: var(--radius-full);
   font-size: 11px;
-  opacity: 0.85;
+  font-weight: 500;
+  opacity: 0.9;
   transition: all 1.5s ease;
   pointer-events: none;
+  flex-shrink: 0;
 }
+
+.tod-icon { font-size: 12px; line-height: 1; }
+.tod-label { letter-spacing: 0.5px; }
 
 .tod-icon {
   font-size: 13px;
@@ -2099,23 +2089,11 @@ body {
   letter-spacing: 0.5px;
 }
 
-/* 各时段指示器的颜色主题 */
-.ambience-time-indicator[data-tod="dawn"] {
-  background: rgba(254, 202, 87, 0.20);
-  color: #B8860B;
-}
-.ambience-time-indicator[data-tod="day"] {
-  background: rgba(84, 160, 255, 0.15);
-  color: #4682B4;
-}
-.ambience-time-indicator[data-tod="dusk"] {
-  background: rgba(255, 99, 72, 0.18);
-  color: #CD5C5C;
-}
-.ambience-time-indicator[data-tod="night"] {
-  background: rgba(100, 100, 170, 0.18);
-  color: #8888BB;
-}
+/* 各时段徽章的颜色主题 */
+.tod-badge[data-tod="dawn"]  { background: rgba(254, 202, 87, 0.20); color: #B8860B; }
+.tod-badge[data-tod="day"]   { background: rgba(84, 160, 255, 0.15); color: #4682B4; }
+.tod-badge[data-tod="dusk"]   { background: rgba(255, 99, 72, 0.18); color: #CD5C5C; }
+.tod-badge[data-tod="night"] { background: rgba(100, 100, 170, 0.18); color: #8888BB; }
 
 /* === 夜间粒子变体 === */
 .snowflake.night-glow {
@@ -2128,13 +2106,9 @@ body {
   width: 1.5px;
 }
 
-/* === body 时段感知过渡效果 === */
+/* === 时段视觉增强（仅保留非文字色的装饰效果） === */
 
-/* 夜间：整体压暗，文字提亮保可读性 */
-body[data-ambience-tod="night"] .glass-card {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.15);
-}
+/* 夜间：新拟态压暗（对比度系统已自动处理文字色和卡片色） */
 body[data-ambience-tod="night"] .neu-bg,
 body[data-ambience-tod="night"] .btn-neu-primary,
 body[data-ambience-tod="night"] .btn-neu-secondary,
@@ -2142,22 +2116,8 @@ body[data-ambience-tod="night"] .btn-neu-icon,
 body[data-ambience-tod="night"] .calendar-day:not(.today):not(.selected) {
   filter: brightness(0.85) saturate(0.8);
 }
-body[data-ambience-tod="night"] .welcome-title {
-  filter: brightness(1.15) saturate(0.9);
-}
-body[data-ambience-tod="night"] .text-primary,
-body[data-ambience-tod="night"] .card-title,
-body[data-ambience-tod="night"] .view-title {
-  color: #E8E8F0;
-}
-body[data-ambience-tod="night"] .text-secondary,
-body[data-ambience-tod="night"] .view-desc,
-body[data-ambience-tod="night"] .weather-desc,
-body[data-ambience-tod="night"] .stat-label {
-  color: #A0A8B8;
-}
 
-/* 黄昏：暖色调滤镜 */
+/* 黄昏：blob 暖色调 + 标题金橙色 */
 body[data-ambience-tod="dusk"] .blob-1 {
   background: radial-gradient(circle, #FFB880 0%, transparent 70%) !important;
 }
@@ -2174,7 +2134,7 @@ body[data-ambience-tod="dusk"] .welcome-title {
   background-clip: text;
 }
 
-/* 黎明：柔和粉橙 */
+/* 黎明：blob 粉柔 + 标题粉黄 */
 body[data-ambience-tod="dawn"] .blob-1 {
   background: radial-gradient(circle, #FFD0C0 0%, transparent 70%) !important;
 }
@@ -2191,8 +2151,6 @@ body[data-ambience-tod="dawn"] .welcome-title {
   background-clip: text;
 }
 
-/* 白天：保持原始（无需额外样式） */
-
 /* === 平滑过渡：所有时段变化都有渐变动画 === */
 body[data-ambience-tod] .glass-card,
 body[data-ambience-tod] .navbar,
@@ -2204,6 +2162,31 @@ body[data-ambience-tod] .calendar-day {
   transition: background 2s ease, color 2s ease,
               border-color 2s ease, filter 2s ease,
               box-shadow 2s ease, opacity 2s ease;
+}
+
+/* ============================================
+   🎨 对比度自适应文字系统
+   核心原理：覆盖 --text-primary/secondary/muted
+   使全局所有元素自动跟随背景亮度切换颜色
+   ============================================ */
+
+/* 全局文字色覆盖 — 所有 var(--text-primary) 自动变为自适应值 */
+:root {
+  /* 用 !important 确保氛围引擎注入后优先级最高 */
+  --text-primary: var(--ambience-text-primary);
+  --text-secondary: var(--ambience-text-secondary);
+  --text-muted: var(--ambience-text-muted);
+}
+
+/* 卡片背景和边框也跟随 */
+.glass-card {
+  background: var(--ambience-card-bg) !important;
+  border-color: var(--ambience-card-border) !important;
+}
+
+/* 欢迎标题在暗背景下额外提亮 */
+body[data-ambience-dark] .welcome-title {
+  filter: brightness(1.15);
 }
 
 /* === 星空层 (夜间专用，可选装饰) === */
