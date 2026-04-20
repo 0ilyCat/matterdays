@@ -199,6 +199,13 @@ const Agent = {
       );
     }
 
+    if (llmResult.icon) {
+      await this._addStep(container,
+        `🎨 图标: <span class="step-highlight-icon">${llmResult.icon}</span>`,
+        200
+      );
+    }
+
     if (llmResult.priority) {
       const priMap = { high: '🔴 高优先', medium: '🟠 中等', low: '🔵 低优先' };
       await this._addStep(container,
@@ -333,7 +340,8 @@ const Agent = {
     const mainDate = result.dates[0] || { full: '', dateStr: '', timeStr: '' };
     const eventTitle = result.events[0]?.title || '未识别事件';
     const eventType = result.events[0]?.type || 'other';
-    const eventIcon = Utils.getScheduleIcon(eventType, result.priority);
+    // 优先使用模型返回的 icon，否则根据类型和优先级自动选择
+    const eventIcon = result.icon || Utils.getScheduleIcon(eventType, result.priority);
 
     content.innerHTML = `
       <div class="result-field">
@@ -374,14 +382,26 @@ const Agent = {
         <span class="result-field-label">🎨 图标样式</span>
         <span class="result-field-value">
           <div class="icon-selector" id="icon-selector">
-            <button class="icon-btn ${eventIcon === '⏰' ? 'active' : ''}" data-icon="⏰">⏰</button>
-            <button class="icon-btn ${eventIcon === '💼' ? 'active' : ''}" data-icon="💼">💼</button>
-            <button class="icon-btn ${eventIcon === '📅' ? 'active' : ''}" data-icon="📅">📅</button>
-            <button class="icon-btn ${eventIcon === '📝' ? 'active' : ''}" data-icon="📝">📝</button>
-            <button class="icon-btn ${eventIcon === '🔔' ? 'active' : ''}" data-icon="🔔">🔔</button>
-            <button class="icon-btn ${eventIcon === '🎯' ? 'active' : ''}" data-icon="🎯">🎯</button>
-            <button class="icon-btn ${eventIcon === '📌' ? 'active' : ''}" data-icon="📌">📌</button>
-            <button class="icon-btn ${eventIcon === '💡' ? 'active' : ''}" data-icon="💡">💡</button>
+            <div class="icon-row">
+              <button class="icon-btn ${eventIcon === '⏰' ? 'active' : ''}" data-icon="⏰">⏰</button>
+              <button class="icon-btn ${eventIcon === '💼' ? 'active' : ''}" data-icon="💼">💼</button>
+              <button class="icon-btn ${eventIcon === '📅' ? 'active' : ''}" data-icon="📅">📅</button>
+              <button class="icon-btn ${eventIcon === '📝' ? 'active' : ''}" data-icon="📝">📝</button>
+              <button class="icon-btn ${eventIcon === '🔔' ? 'active' : ''}" data-icon="🔔">🔔</button>
+              <button class="icon-btn ${eventIcon === '🎯' ? 'active' : ''}" data-icon="🎯">🎯</button>
+              <button class="icon-btn ${eventIcon === '📌' ? 'active' : ''}" data-icon="📌">📌</button>
+              <button class="icon-btn ${eventIcon === '💡' ? 'active' : ''}" data-icon="💡">💡</button>
+            </div>
+            <div class="icon-row color-icons">
+              <button class="icon-btn ${eventIcon === '🟥' ? 'active' : ''}" data-icon="🟥">🟥</button>
+              <button class="icon-btn ${eventIcon === '🟧' ? 'active' : ''}" data-icon="🟧">🟧</button>
+              <button class="icon-btn ${eventIcon === '🟨' ? 'active' : ''}" data-icon="🟨">🟨</button>
+              <button class="icon-btn ${eventIcon === '🟩' ? 'active' : ''}" data-icon="🟩">🟩</button>
+              <button class="icon-btn ${eventIcon === '🟦' ? 'active' : ''}" data-icon="🟦">🟦</button>
+              <button class="icon-btn ${eventIcon === '🟪' ? 'active' : ''}" data-icon="🟪">🟪</button>
+              <button class="icon-btn ${eventIcon === '⬛' ? 'active' : ''}" data-icon="⬛">⬛</button>
+              <button class="icon-btn ${eventIcon === '⬜' ? 'active' : ''}" data-icon="⬜">⬜</button>
+            </div>
           </div>
           <input type="hidden" id="result-icon" value="${eventIcon}" />
         </span>

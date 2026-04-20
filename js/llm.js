@@ -72,6 +72,10 @@ const LLM = {
             enum: ["deadline", "interview", "meeting", "reminder", "other"],
             description: "事件类型：deadline=截止日期, interview=面试/笔试, meeting=会议, reminder=提醒, other=其他"
           },
+          icon: {
+            type: "string",
+            description: "选择最能代表此事件的emoji图标（单个）。请根据事件的性质、紧迫程度、情感色彩灵活选择合适的图标。可选范围：⏰💼📅📝🔔🎯📌💡✍️🚨⭐📋🤝💬📊📚🎓🧠💪🔥❄️☀️🌙🍀🎵等任意emoji"
+          },
           source: {
             type: "string",
             description: "来源/发送方，如公司名'拼多多集团'、'腾讯校招团队'"
@@ -91,7 +95,7 @@ const LLM = {
 
 ## 你的职责
 1. 仔细阅读文本，识别其中的时间节点（截止日期、面试时间、会议时间等）
-2. 提取事件的核心信息：标题、时间、类型、优先级、来源
+2. 提取事件的核心信息：标题、时间、类型、优先级、图标、来源
 3. 必须调用 create_schedule 工具返回结构化数据
 
 ## 重要规则
@@ -103,6 +107,18 @@ const LLM = {
 - 对于会议类事件，优先级通常为 medium
 - title 要简洁明了，通常格式为"来源+事件"，如"拼多多校招回复截止"
 - 如果文本中没有明确日程信息，仍然尝试提取，将 type 设为 other
+
+## 图标选择规则
+请根据事件的性质、紧迫程度和情感色彩，灵活选择最贴切的单个emoji图标作为此日程的视觉标识。
+考虑以下维度：
+1. **事件类型**：截止→⏰🚨，面试→💼🤝，会议→📅💬，考试→📝✍️，提醒→🔔⭐
+2. **紧急程度**：非常紧急用🚨🔥，一般用⏰📌，轻松用☀️🍀
+3. **情感色彩**：积极/期待用🌟🎯，紧张/焦虑用😰💦，轻松/随意用☕🌿
+4. **创意发挥**：鼓励你根据文本的具体语境选择最传神的图标
+例如：
+- "拼多多校招回复截止" → 🚨 或 ⏰（紧迫感）
+- "腾讯前端面试" → 💼 或 🤝（正式感）
+- "产品需求评审" → 💬 或 📊（协作感）
 
 ## 当前时间
 {CURRENT_TIME}`,
@@ -357,6 +373,9 @@ const LLM = {
 
     // 优先级
     result.priority = llmResult.priority || 'medium';
+
+    // 图标
+    result.icon = llmResult.icon || Utils.getScheduleIcon(llmResult.type, llmResult.priority);
 
     // 来源
     result.source = llmResult.source || '';

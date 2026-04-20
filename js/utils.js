@@ -198,11 +198,27 @@ const Utils = {
       other: ['📌', '💫', '🔹', '○']
     };
 
-    // 根据优先级选择不同风格
-    const icons = iconMap[type] || iconMap.other;
+    // 方形彩色图标（按优先级：红、橙、黄、绿、蓝、紫）
+    const colorIconMap = {
+      deadline: ['🟥', '🟧', '🟨', '🟩'],
+      interview: ['🟪', '🟦', '🟩', '🟨'],
+      meeting: ['🟦', '🟪', '🟩', '🟧'],
+      exam: ['🟥', '🟧', '🟨', '🟩'],
+      reminder: ['🟨', '🟩', '🟦', '🟪'],
+      other: ['🟩', '🟦', '🟪', '🟧']
+    };
+
+    // 根据优先级选择图标索引
     const priIndex = { high: 0, medium: 1, low: 2 };
 
-    // 同一类型不同优先级用不同图标
+    // 可以通过设置 USE_COLOR_ICONS 全局变量切换到彩色图标模式
+    if (window.USE_COLOR_ICONS) {
+      const icons = colorIconMap[type] || colorIconMap.other;
+      return icons[priIndex[priority] || 1] || icons[0];
+    }
+
+    // 默认使用 emoji 图标
+    const icons = iconMap[type] || iconMap.other;
     return icons[priIndex[priority] || 1] || icons[0];
   },
 
