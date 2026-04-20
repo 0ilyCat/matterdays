@@ -187,7 +187,8 @@ const LLM = {
       model: settings.model || 'qwen-plus',
       messages: this.buildMessages(text),
       tools: [this.TOOL_CREATE_SCHEDULE],
-      tool_choice: { type: "function", function: { name: "create_schedule" } },
+      // 不设置 tool_choice，避免 thinking mode 下报错
+      // 通过 system prompt 引导模型调用 create_schedule 工具
       temperature: 0.1,
       max_tokens: 1024
     };
