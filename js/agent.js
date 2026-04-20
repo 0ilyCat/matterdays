@@ -119,6 +119,15 @@ const Agent = {
       // 显示结果
       await Utils.sleep(500);
       this._showResult(result);
+
+      // ★ 被动记忆后置钩子：分析用户消息中的人物信息并静默记录
+      if (typeof LLM !== 'undefined' && LLM.isConfigured()) {
+        const memoryHints = await this._passiveMemoryHook(text);
+        if (memoryHints && memoryHints.length > 0) {
+          this._showMemoryHints(memoryHints);
+          console.log('[Agent] Passive memory captured:', memoryHints.length, 'items');
+        }
+      }
     } catch (e) {
       console.error('Analysis error:', e);
       Reminder.showToast('❌ 分析出错，请重试', 'urgent');
@@ -878,5 +887,203 @@ const Agent = {
     const div = document.createElement('div');
     div.textContent = str;
     return div.innerHTML;
+  },
+
+  /* ========================================
+     联系人相关处理（社交助手模式）
+     ======================================== */
+
+  /**
+   * ★ 被动记忆后置钩子（Post-Call Memory Hook）
+   * 在正常对话完成后，分析用户消息是否包含人物相关信息
+   * 如果有，静默调用 LLM 提取并记忆
+   *
+   * @param {string} userMessage - 用户原始消息
+   * @returns {Array|null} 记忆提示数组，无记忆返回 null
+   */
+  async _passiveMemoryHook(userMessage) {
+    // 仅在有 LLM 配置时激活
+    if (typeof LLM === 'undefined' || !LLM.isConfigured()) return null;
+
+    // 第一层过滤：轻量关键词检测，避免不必要的 LLM 调用
+    const memoryKeywords = /喜欢|爱(好|吃|看|玩|听)|讨厌|过敏|害怕|生日|认识|在一起|交往|恋爱|约会|纪念|订婚|结婚|关系|朋友|同学|家人|爸妈|哥哥|姐姐|弟弟|妹妹|男女|朋友|同事|老板|老师|职业|工作|公司|学校|地址|身高|体重|星座|性格|擅长|拿手|常吃|常用|爱好|兴趣|备注|注意|重要|禁忌|不能|不要|TA|他|她|小美|小明|女朋友|男朋友|老婆|老公|对象|闺蜜|基友/;
+    
+    // 如果完全不涉及人物/偏好关键词，直接跳过
+    if (!memoryKeywords.test(userMessage)) return null;
+
+    try {
+      const contacts = Storage.getContacts();
+      const contactsSummary = contacts.length > 0 
+        ? contacts.map(c => `- ${c.name} (${Object.keys(c.attrs || {}).length}个属性)`).join('\n')
+        : '暂无联系人';
+
+      const systemPrompt = LLM.CONTACT_SYSTEM_PROMPT
+        .replace('{CURRENT_TIME}', Utils.formatDateTime(new Date()))
+        .replace('{CONTACTS_LIST}', contactsSummary || '暂无联系人');
+
+      // 构造记忆专用消息
+      const messages = [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: `【请分析这条消息中是否需要记住的人物信息】\n\n用户消息："${userMessage}"\n\n如果包含人物相关信息，请调用 memorize_contact_info 工具记录。如果不包含，不需要调用任何工具，直接回复"无需记忆"。` }
+      ];
+
+      const settings = LLM.getSettings();
+      let baseUrl = settings.baseUrl.replace(/\/+$/, '');
+      
+      // 使用较短的 max_tokens（只需结构化提取）
+      const response = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${settings.apiKey}`
+        },
+        body: JSON.stringify({
+          model: settings.model || 'qwen-plus',
+          messages,
+          tools: [LLM.TOOL_MEMORIZE_CONTACT_INFO],
+          temperature: 0.1,
+          max_tokens: 512  // 短回复即可
+        })
+      });
+
+      if (!response.ok) return null;
+
+      const data = await response.json();
+      const toolCalls = data.choices?.[0]?.message?.tool_calls;
+
+      if (toolCalls && toolCalls.length > 0) {
+        for (const tc of toolCalls) {
+          if (tc.function?.name === 'memorize_contact_info') {
+            try {
+              const args = JSON.parse(tc.function.arguments);
+              if (args.contacts && args.contacts.length > 0) {
+                const result = Storage.batchUpsertContacts(args.contacts);
+                console.log('[PassiveMemory]', result);
+                
+                // 返回提示信息用于 UI 展示
+                return args.contacts.map(c => ({
+                  name: c.name,
+                  attrs: Object.keys(c.attrs || {}),
+                  hint: `📝 已记住关于「${c.name}」的信息`
+                }));
+              }
+            } catch (parseErr) {
+              console.warn('PassiveMemory parse error:', parseErr);
+            }
+          }
+        }
+      }
+
+      return null;
+    } catch (e) {
+      // 被动记忆失败不应影响正常对话，静默忽略
+      console.warn('[PassiveMemory] hook error:', e.message);
+      return null;
+    }
+  },
+
+  /**
+   * 处理联系人查询请求
+   */
+  _handleContactQuery(params) {
+    const results = Storage.searchContacts(params.query || '');
+    
+    if (results.length === 0) {
+      return { found: false, message: '未找到匹配的联系人' };
+    }
+
+    return {
+      found: true,
+      contacts: results.map(c => ({
+        id: c.id,
+        name: c.name,
+        avatar: c.avatar || c.name.charAt(0),
+        relationship: c.attrs?.relationship || '',
+        attrs: c.attrs || {},
+        updatedAt: c.updatedAt
+      }))
+    };
+  },
+
+  /**
+   * 处理联系人属性写入请求（显式 upsert）
+   */
+  _handleContactUpsert(params) {
+    const { contactId, attrs, mergeMode = true } = params;
+    
+    if (!contactId || !attrs) {
+      return { success: false, message: '缺少必要参数' };
+    }
+
+    if (mergeMode) {
+      // 合并模式：保留已有属性，追加新属性
+      const existing = Storage.findContactById(contactId);
+      if (!existing) {
+        return { success: false, message: '未找到该联系人' };
+      }
+
+      const mergedAttrs = { ...(existing.attrs || {}) };
+      for (const [key, value] of Object.entries(attrs)) {
+        if (key in mergedAttrs && Array.isArray(mergedAttrs[key])) {
+          if (!mergedAttrs[key].includes(value)) mergedAttrs[key].push(value);
+        } else {
+          mergedAttrs[key] = value;
+        }
+      }
+
+      Storage.updateContact(contactId, { attrs: mergedAttrs });
+      return { success: true, action: 'updated', contactId, updatedAttrs: mergedAttrs };
+    } else {
+      // 替换模式
+      Storage.updateContact(contactId, { attrs });
+      return { success: true, action: 'replaced', contactId, updatedAttrs: attrs };
+    }
+  },
+
+  /**
+   * 处理获取智能建议请求
+   */
+  _handleContactSuggestion(params) {
+    const daysAhead = Math.min(params.daysAhead || 7, 30);
+    const suggestions = ContactManager.getSuggestions(daysAhead);
+
+    if (suggestions.length === 0) {
+      return {
+        events: [],
+        fallback: SuggestionEngine.getFallbackSuggestions(),
+        message: '近期暂无特别事件'
+      };
+    }
+
+    return {
+      events: suggestions,
+      total: suggestions.length,
+      message: `发现 ${suggestions.length} 个即将到来的重要日子`
+    };
+  },
+
+  /**
+   * 显示记忆提示 UI（追加到对话区域）
+   */
+  _showMemoryHints(hints) {
+    if (!hints || hints.length === 0) return;
+
+    // 在结果卡片之后追加记忆提示
+    const resultCard = document.getElementById('result-card');
+    if (resultCard) {
+      const hintsContainer = document.createElement('div');
+      hintsContainer.className = 'memory-hints-container';
+      hintsContainer.innerHTML = `
+        <div style="margin-top:12px;padding-top:8px;border-top:1px dashed var(--glass-border);">
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">🧠 AI 记忆助手</div>
+          ${hints.map(h => `
+            <div class="memory-hint">
+              <span>${h.hint}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      resultCard.appendChild(hintsContainer);
+    }
   }
 };

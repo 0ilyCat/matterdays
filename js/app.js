@@ -14,9 +14,9 @@ const App = {
     // 路由监听
     window.addEventListener('hashchange', () => this.handleRoute());
 
-    // 初始化天气背景（异步，不阻塞UI）
-    if (typeof Weather !== 'undefined') {
-      Weather.init();
+    // 初始化氛围引擎（异步，不阻塞UI）
+    if (typeof Ambience !== 'undefined') {
+      Ambience.init();
     }
 
     // 初始化 LLM
@@ -59,6 +59,7 @@ const App = {
     if (hash.includes('agent')) viewName = 'agent';
     else if (hash.includes('calendar')) viewName = 'calendar';
     else if (hash.includes('mail')) viewName = 'mail';
+    else if (hash.includes('contacts')) viewName = 'contacts';
 
     this.switchView(viewName);
   },
@@ -98,6 +99,9 @@ const App = {
         break;
       case 'mail':
         Mail.init();
+        break;
+      case 'contacts':
+        ContactManager.init();
         break;
     }
   },

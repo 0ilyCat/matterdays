@@ -258,5 +258,128 @@ const Utils = {
     const g = parseInt(hex.substr(2, 2), 16);
     const b = parseInt(hex.substr(4, 2), 16);
     return `rgba(${r}, ${g}, ${b}, 0.15)`;
+  },
+
+  /* ========================================
+     联系人模块工具函数
+     ======================================== */
+
+  /**
+   * 灵活日期解析 - 兼容多种 AI 生成的日期格式
+   * 支持: YYYY-MM-DD, MM/DD, 中文 x月x日, ISO 字符串等
+   * @param {string} value - 可能是日期的字符串值
+   * @returns {Date|null} 解析后的 Date 对象，无法解析返回 null
+   */
+  parseFlexibleDate(value) {
+    if (!value || typeof value !== 'string') return null;
+    const s = value.trim();
+    const now = new Date();
+
+    // 格式1: YYYY-MM-DD 或 YYYY-MM-DDTHH:mm:ss
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) {
+      const d = new Date(parseInt(m[1]), parseInt(m[2]) - 1, parseInt(m[3]));
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    // 格式2: YYYY/MM/DD 或 MM/DD/YY
+    m = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/) || s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) {
+      const y = m[1].length === 4 ? parseInt(m[1]) : parseInt(m[3]);
+      const mo = m[1].length === 4 ? parseInt(m[2]) : parseInt(m[1]);
+      const day = m[1].length === 4 ? parseInt(m[3]) : parseInt(m[2]);
+      const d = new Date(y, mo - 1, day);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    // 格式3: 中文 x月x日 (如 "6月15日"、"六月十五")
+    m = s.match(/(\d{1,2}|[一二三四五六七八九十]{1,3})月(\d{1,2}|[一二三四五六七八九十]{1,3})[日号]?/);
+    if (m) {
+      const month = this._cnNumToInt(m[1]);
+      const day = this._cnNumToInt(m[2]);
+      if (month && day) {
+        // 默认当年；如果已过则明年
+        let year = now.getFullYear();
+        let d = new Date(year, month - 1, day);
+        if (d < now) d.setFullYear(year + 1);
+        return d;
+      }
+    }
+
+    // 格式4: 尝试直接用 Date 构造函数
+    const tryDate = new Date(s);
+    if (!isNaN(tryDate.getTime()) && s.length > 5) {
+      // 排除纯数字或过短字符串被错误解析的情况
+      return tryDate;
+    }
+
+    return null;
+  },
+
+  /**
+   * 中文数字转阿拉伯数字
+   */
+  _cnNumToInt(str) {
+    if (!str) return null;
+    // 先尝试纯数字
+    if (/^\d+$/.test(str)) return parseInt(str);
+    const cnMap = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10,
+      '十一': 11, '十二': 12, '十三': 13, '十四': 14, '十五': 15, '十六': 16, '十七': 17, '十八': 18,
+      '十九': 19, '二十': 20, '廿': 20, '卅': 30, '初一': 1, '初二': 2, '初三': 3, '初十': 10 };
+    if (cnMap[str] !== undefined) return cnMap[str];
+    return null;
+  },
+
+  /**
+   * 属性键分类 - 根据 key 名称推断属性类型
+   * 用于 UI 分组展示和引擎识别
+   * @param {string} key - 属性名
+   * @returns {Object} { type, label, color }
+   */
+  classifyAttrKey(key) {
+    if (!key) return { type: 'GENERIC', label: '📌 其他', color: '#90A4AE' };
+
+    const k = key.toLowerCase();
+
+    // 🎂 生日类
+    if (/birthday|出生|生辰|诞/.test(k))
+      return { type: 'BIRTHDAY', label: '🎂 生日', color: '#FF6B9D' };
+
+    // 💕 关系起始类（用于计算纪念日天数）
+    if (/认识|在一起|交往|恋爱|开始|startDate|开始恋|确立|表白|第一次见|初遇|相遇/.test(k))
+      return { type: 'RELATION_START', label: '💕 关系起始', color: '#E8A0BF' };
+
+    // 📅 纪念日类
+    if (/纪念|约会|订婚|结婚|周年|婚礼|领证|求婚|蜜月|anniversary/.test(k))
+      return { type: 'ANNIVERSARY', label: '📅 纪念日', color: '#C44569' };
+
+    // 💝 偏好喜好类
+    if (/喜欢|爱好|偏爱|favorite|love|兴趣|擅长|拿手|常吃|常用|爱看/.test(k))
+      return { type: 'PREFERENCE', label: '💝 偏好喜好', color: '#7BD38F' };
+
+    // ℹ️ 基本信息类
+    if (/职业|公司|学校|地址|电话|手机|邮箱|微信|qq|性别|年龄|星座|生肖|血型|身高|体重|家乡|籍贯|学历|专业/.test(k))
+      return { type: 'INFO', label: '📋 基本信息', color: '#64B5F6' };
+
+  // ⚠️ 重要提醒/备注类
+    if (/过敏|注意|重要|备注|note|提醒|禁忌|不要|不能|害怕|恐惧|讨厌|恨/.test(k))
+      return { type: 'NOTE', label: '📝 备注笔记', color: '#FFB74D' };
+
+    // 🔢 数字/计数类（可能隐含日期含义）
+    if (/第.*天|天数|次数|编号|届/.test(k))
+      return { type: 'COUNTER', label: '🔢 计数', color: '#BA68C8' };
+
+    // 兜底：检查值是否为日期格式（在调用处处理）
+    return { type: 'GENERIC', label: '📌 其他', color: '#90A4AE' };
+  },
+
+  /**
+   * HTML 转义（复用以供 contacts.js 使用）
+   */
+  escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
   }
 };

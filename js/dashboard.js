@@ -9,11 +9,12 @@ const Dashboard = {
    */
   init() {
     this._renderGreeting();
-    // 天气卡片由 Weather 模块独立渲染，此处确保卡片可见
-    if (typeof Weather !== 'undefined' && Weather._renderWeatherCard) {
-      Weather._renderWeatherCard();
+    // 氛围卡片由 Ambience 引擎独立渲染，此处确保卡片可见
+    if (typeof Ambience !== 'undefined' && Ambience._renderAmbienceCard) {
+      Ambience._renderAmbienceCard();
     }
     this._renderUrgent();
+    this._renderSocialReminders();
     this._renderTempBar();
     this._renderStats();
   },
@@ -25,6 +26,7 @@ const Dashboard = {
     // 重新计算温度
     ScheduleManager.recalcTemperatures();
     this._renderUrgent();
+    this._renderSocialReminders();
     this._renderTempBar();
     this._renderStats();
   },
@@ -84,6 +86,69 @@ const Dashboard = {
         </div>
       `;
     }).join('');
+  },
+
+  /**
+   * ★ 渲染社交温馨提醒卡片（联系人模块集成）
+   */
+  _renderSocialReminders() {
+    // 检查容器是否存在（index.html 中紧急日程区域之后）
+    let container = document.getElementById('social-reminders-section');
+
+    // 如果 DOM 中没有该区域，动态插入到紧急日程之后
+    if (!container) {
+      const urgentSection = document.getElementById('urgent-section');
+      if (!urgentSection) return;
+
+      container = document.createElement('div');
+      container.className = 'card glass-card social-card';
+      container.id = 'social-reminders-section';
+      container.innerHTML = `
+        <div class="card-header">
+          <span class="card-icon">&#10084;&#65039;</span>
+          <h2 class="card-title">社交温馨提醒</h2>
+        </div>
+        <div class="social-list" id="social-list"></div>
+      `;
+
+      urgentSection.parentNode.insertBefore(container, urgentSection.nextSibling);
+    }
+
+    const listEl = document.getElementById('social-list');
+    if (!listEl) return;
+
+    // 检查 ContactManager 是否可用
+    if (typeof ContactManager === 'undefined') {
+      listEl.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:12px;text-align:center">联系人模块加载中...</div>';
+      return;
+    }
+
+    // 获取未来7天内的社交提醒事件
+    const events = ContactManager.getSocialReminders(7);
+
+    if (events.length === 0) {
+      // 无近期事件的温馨文案
+      const contactsCount = Storage.getContacts().length;
+      if (contactsCount > 0) {
+        listEl.innerHTML = `<div style="color:var(--text-muted);font-size:13px;padding:16px;text-align:center">未来7天没有特别的纪念日<br>可以到「联系人」页面查看详情 💖</div>`;
+      } else {
+        listEl.innerHTML = `<div style="color:var(--text-muted);font-size:13px;padding:16px;text-align:center">添加联系人后，这里会显示重要日子提醒 ➕</div>`;
+      }
+      return;
+    }
+
+    // 渲染最多3条提醒
+    listEl.className = 'social-list';
+    listEl.innerHTML = events.slice(0, 3).map(event => `
+      <div class="social-item" onclick="App.navigate('/contacts')">
+        <div class="social-icon">${event.contactAvatar}</div>
+        <div class="social-info">
+          <div class="social-title">${this._escapeHtml(event.contactName)} · ${this._escapeHtml(event.eventName)}</div>
+          <div class="social-desc">${this._escapeHtml(event.dateStr)}</div>
+        </div>
+        <div class="social-countdown">${event.countdown}</div>
+      </div>
+    `).join('');
   },
 
   /**

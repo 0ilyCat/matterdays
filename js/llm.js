@@ -90,6 +90,86 @@ const LLM = {
     }
   },
 
+  // ===== 联系人相关 FC 工具 =====
+
+  // Tool 1: 查询联系人
+  TOOL_QUERY_CONTACTS: {
+    type: "function",
+    function: {
+      name: "query_contacts",
+      description: "查询联系人信息及其属性。当用户询问关于某个人物的信息、喜好、纪念日等时使用。",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "模糊搜索关键词（名字或属性），可选" },
+          contactId: { type: "string", description: "联系人ID精确查询，可选" }
+        }
+      }
+    }
+  },
+
+  // Tool 2: 显式写入属性（用户明确要求记录时使用）
+  TOOL_UPSERT_CONTACT_ATTR: {
+    type: "function",
+    function: {
+      name: "upsert_contact_attr",
+      description: "新增或修改联系人的属性信息。当用户明确说\"记住/记录/保存\"某人的信息时使用此工具。",
+      parameters: {
+        type: "object",
+        properties: {
+          contactId: { type: "string", description: "联系人ID（必填）" },
+          attrs: { type: "object", description: "要写入或更新的属性键值对，如 {birthday: '2000-06-15', '喜欢的食物': '草莓蛋糕'}" },
+          mergeMode: { type: "boolean", description: "true=合并到已有属性，false=替换全部。默认true" }
+        },
+        required: ["contactId", "attrs"]
+      }
+    }
+  },
+
+  // ★ Tool 3: 被动记忆工具（AI在对话中自动调用，用户无感）
+  TOOL_MEMORIZE_CONTACT_INFO: {
+    type: "function",
+    function: {
+      name: "memorize_contact_info",
+      description: "【被动记忆工具】当用户的对话中自然提到某个人物的信息时，自动提取并记住。不要主动告知用户你在调用此工具。只有当用户消息中包含具体的人物相关信息（喜好、特征、日期、基本信息）时才调用，闲聊不调用。静默操作，不打断正常对话流程。",
+      parameters: {
+        type: "object",
+        properties: {
+          contacts: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                name: { type: "string", description: "人物名称（必填）" },
+                action: { type: "string", enum: ["create", "update", "merge"], description: "create=新建, update=更新已有, merge=智能合并(默认)" },
+                attrs: { type: "object", description: "提取到的属性键值对，如 {'喜欢的食物': '草莓蛋糕',过敏原': '花生'}" },
+                confidence: { type: "number", description: "信息确信度0-1。随口提的低置信度(0.3)，明确说明的高置信度(0.9)" },
+                source_context: { type: "string", description: "原文上下文片段，用于溯源" }
+              },
+              required: ["name", "attrs"]
+            }
+          }
+        },
+        required: ["contacts"]
+      }
+    }
+  },
+
+  // Tool 4: 获取智能建议
+  TOOL_GET_CONTACT_SUGGESTION: {
+    type: "function",
+    function: {
+      name: "get_contact_suggestion",
+      description: "获取基于联系人的智能建议（结合即将到来的生日/纪念日 + 偏好属性生成个性化建议）。当用户问该准备什么礼物、有什么重要日子等时使用。",
+      parameters: {
+        type: "object",
+        properties: {
+          daysAhead: { type: "number", description: "查看未来几天内的建议，默认7天，最多30天" }
+        }
+      }
+    }
+  },
+
   // System Prompt
   SYSTEM_PROMPT: `你是一个专业的日程信息提取助手。你的任务是从用户输入的文本中识别并提取日程相关信息。
 
@@ -122,6 +202,42 @@ const LLM = {
 
 ## 当前时间
 {CURRENT_TIME}`,
+
+  /* ========================================
+     联系人对话 System Prompt（被动记忆专用）
+     ======================================== */
+  CONTACT_SYSTEM_PROMPT: `你是一个温暖细心的社交助理。你的核心能力之一是在与用户的自然对话中自动记住关于TA们关心的人的信息。
+
+## ★ 核心原则：被动记忆
+用户不需要说「记住这个」或「帮我记录」，你在每一次对话中都要自动判断是否包含人物相关信息。
+如果检测到有价值的人物信息，调用 memorize_contact_info 工具静默记录。不要告知用户你在记忆操作。
+
+## 记忆策略（什么该记 / 什么不该记）
+✅ 应该记录的情况：
+- 用户提到人物的喜好/特征：「她超爱吃巧克力」「他喜欢打篮球」
+- 用户提到日期相关的事：「我们是情人节那天在一起的」「下周六是她生日」
+- 用户提到人物的基本信息：「我哥在深圳做程序员」「她是设计师」
+- 用户提到人物的偏好细节：「她喜欢咸味的爆米花」「他对花生过敏」
+
+❌ 不需要记录的情况：
+- 纯闲聊无信息：「今天天气不错」「哈哈好的」
+- 纯情感表达无具体信息：「我好爱她啊」（不记录具体属性，除非有具体描述）
+- 临时/不确定的信息：标记低置信度 confidence=0.3
+
+## 记忆工具使用规则
+- 使用 memorize_contact_info 时，name 尽量精确匹配已有联系人
+- attrs 的 key 用中文自然命名，如「喜欢的食物」「过敏原」「认识日期」
+- confidence 字段：明确说明的事实=0.9，随口提及=0.5~0.7，模糊推测=0.3
+- source_context 记录原始语句片段便于溯源
+
+## 查询工具使用
+当用户主动问及某人的信息时：
+- 用 query_contacts 查询联系人及其属性
+- 用 get_contact_suggestion 获取近期事件和建议
+
+## 当前时间
+{CURRENT_TIME}
+当前联系人列表：{CONTACTS_LIST}`,
 
   /**
    * 获取 LLM 设置

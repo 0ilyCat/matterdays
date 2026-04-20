@@ -1888,8 +1888,15 @@ body {
 
 .weather-left {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 14px;
+}
+
+/* 温度+描述 纵向排列 */
+.weather-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .weather-icon {
@@ -1914,17 +1921,14 @@ body {
 
 .weather-right {
   text-align: right;
-}
-
-.weather-desc {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
-  margin-bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
 }
 
 .weather-city {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
@@ -1934,11 +1938,12 @@ body {
 
 .city-name {
   cursor: default;
-  max-width: 150px;
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   transition: color 0.2s ease;
+  font-weight: var(--font-weight-medium);
 }
 .city-name:hover {
   color: var(--text-primary);
@@ -2047,6 +2052,860 @@ body {
   .city-selector-content {
     max-width: 92vw;
   }
+}
+
+/* ============================================
+   🌅 Ambience Engine - 氛围引擎增强样式
+   时段指示器、夜间粒子变体、过渡动画
+   ============================================ */
+
+/* === Ambience CSS Variables (继承 + 扩展) === */
+:root {
+  /* 氛围引擎变量（覆盖/扩展原天气变量） */
+  --ambience-bg-gradient: var(--bg-gradient);
+  --ambience-overlay-color: rgba(255, 255, 255, 0);
+  --ambience-navbar-tint: transparent;
+  --ambience-text-color: var(--text-primary);
+  --ambience-time-of-day: day;
+
+  /* 时段视觉参数 */
+  --ambience-hue-rotate: 0deg;
+  --ambience-saturate: 1.0;
+  --ambience-brightness: 1.0;
+  --ambience-contrast: 1.0;
+  --ambience-blob-opacity: 0.4;
+}
+
+/* === 时段指示器 (Ambience Card Enhancement) === */
+.ambience-time-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  opacity: 0.85;
+  transition: all 1.5s ease;
+  pointer-events: none;
+}
+
+.tod-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.tod-label {
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+/* 各时段指示器的颜色主题 */
+.ambience-time-indicator[data-tod="dawn"] {
+  background: rgba(254, 202, 87, 0.20);
+  color: #B8860B;
+}
+.ambience-time-indicator[data-tod="day"] {
+  background: rgba(84, 160, 255, 0.15);
+  color: #4682B4;
+}
+.ambience-time-indicator[data-tod="dusk"] {
+  background: rgba(255, 99, 72, 0.18);
+  color: #CD5C5C;
+}
+.ambience-time-indicator[data-tod="night"] {
+  background: rgba(100, 100, 170, 0.18);
+  color: #8888BB;
+}
+
+/* === 夜间粒子变体 === */
+.snowflake.night-glow {
+  box-shadow: 0 0 8px rgba(200, 220, 255, 0.5), 0 0 2px rgba(255, 255, 255, 0.8);
+  background: radial-gradient(circle, rgba(255, 255, 255, 1) 0%, rgba(200, 230, 255, 0.7) 50%, transparent 100%);
+}
+
+.raindrop.night-rain {
+  background: linear-gradient(to bottom, transparent, rgba(140, 160, 200, 0.4), rgba(160, 180, 220, 0.6));
+  width: 1.5px;
+}
+
+/* === body 时段感知过渡效果 === */
+
+/* 夜间：整体压暗，文字提亮保可读性 */
+body[data-ambience-tod="night"] .glass-card {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+body[data-ambience-tod="night"] .neu-bg,
+body[data-ambience-tod="night"] .btn-neu-primary,
+body[data-ambience-tod="night"] .btn-neu-secondary,
+body[data-ambience-tod="night"] .btn-neu-icon,
+body[data-ambience-tod="night"] .calendar-day:not(.today):not(.selected) {
+  filter: brightness(0.85) saturate(0.8);
+}
+body[data-ambience-tod="night"] .welcome-title {
+  filter: brightness(1.15) saturate(0.9);
+}
+body[data-ambience-tod="night"] .text-primary,
+body[data-ambience-tod="night"] .card-title,
+body[data-ambience-tod="night"] .view-title {
+  color: #E8E8F0;
+}
+body[data-ambience-tod="night"] .text-secondary,
+body[data-ambience-tod="night"] .view-desc,
+body[data-ambience-tod="night"] .weather-desc,
+body[data-ambience-tod="night"] .stat-label {
+  color: #A0A8B8;
+}
+
+/* 黄昏：暖色调滤镜 */
+body[data-ambience-tod="dusk"] .blob-1 {
+  background: radial-gradient(circle, #FFB880 0%, transparent 70%) !important;
+}
+body[data-ambience-tod="dusk"] .blob-2 {
+  background: radial-gradient(circle, #FFD080 0%, transparent 70%) !important;
+}
+body[data-ambience-tod="dusk"] .blob-3 {
+  background: radial-gradient(circle, #E0A090 0%, transparent 70%) !important;
+}
+body[data-ambience-tod="dusk"] .welcome-title {
+  background: linear-gradient(135deg, #FF6348, #FF8C00, #FFB347) !important;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* 黎明：柔和粉橙 */
+body[data-ambience-tod="dawn"] .blob-1 {
+  background: radial-gradient(circle, #FFD0C0 0%, transparent 70%) !important;
+}
+body[data-ambience-tod="dawn"] .blob-2 {
+  background: radial-gradient(circle, #FFE8CC 0%, transparent 70%) !important;
+}
+body[data-ambience-tod="dawn"] .blob-3 {
+  background: radial-gradient(circle, #E8C8D0 0%, transparent 70%) !important;
+}
+body[data-ambience-tod="dawn"] .welcome-title {
+  background: linear-gradient(135deg, #FECA57, #FF9F43, #EE84A0) !important;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* 白天：保持原始（无需额外样式） */
+
+/* === 平滑过渡：所有时段变化都有渐变动画 === */
+body[data-ambience-tod] .glass-card,
+body[data-ambience-tod] .navbar,
+body[data-ambience-tod] .bg-decoration,
+body[data-ambience-tod] .blob,
+body[data-ambience-tod] .welcome-title,
+body[data-ambience-tod] .weather-card,
+body[data-ambience-tod] .calendar-day {
+  transition: background 2s ease, color 2s ease,
+              border-color 2s ease, filter 2s ease,
+              box-shadow 2s ease, opacity 2s ease;
+}
+
+/* === 星空层 (夜间专用，可选装饰) === */
+body[data-ambience-tod="night"]::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.3), transparent),
+    radial-gradient(1.5px 1.5px at 50% 10%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1px 1px at 70% 40%, rgba(255,255,255,0.35), transparent),
+    radial-gradient(1px 1px at 85% 75%, rgba(255,255,255,0.3), transparent),
+    radial-gradient(1.5px 1.5px at 15% 85%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1px 1px at 45% 45%, rgba(255,255,255,0.25), transparent),
+    radial-gradient(1px 1px at 92% 15%, rgba(255,255,255,0.3), transparent),
+    radial-gradient(1px 1px at 60% 80%, rgba(255,255,255,0.2), transparent),
+    radial-gradient(1.5px 1.5px at 25% 35%, rgba(255,255,255,0.35), transparent);
+  animation: starTwinkle 6s ease-in-out infinite alternate;
+  opacity: 0.6;
+}
+
+@keyframes starTwinkle {
+  0% { opacity: 0.4; }
+  100% { opacity: 0.7; }
+}
+
+/* 非夜间隐藏星空 */
+body[data-ambience-tod="day"]::before,
+body[data-ambience-tod="dawn"]::before,
+body[data-ambience-tod="dusk"]::before {
+  display: none;
+}
+
+/* ============================================
+   Contacts View - 社交联系人管理
+   温暖、亲密感的 Glassmorphism + Neumorphism 风格
+   ============================================ */
+
+/* === Contacts Header === */
+.contacts-header {
+  margin-bottom: var(--space-lg);
+  padding: var(--space-lg) 0;
+}
+
+.contacts-stat {
+  display: inline-block;
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+  background: rgba(255, 107, 157, 0.12);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  margin-top: var(--space-xs);
+}
+
+/* === Contacts Toolbar === */
+.contacts-toolbar {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+  margin-bottom: var(--space-lg);
+  flex-wrap: wrap;
+}
+
+.contacts-search-wrap {
+  position: relative;
+  flex: 1;
+  max-width: 320px;
+  min-width: 180px;
+}
+
+.contacts-search {
+  width: 100%;
+  padding-left: 32px !important;
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 14px;
+  opacity: 0.5;
+}
+
+/* === Contacts Grid === */
+.contacts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-md);
+}
+
+/* === Contact Card === */
+.contact-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: all var(--transition-normal);
+  animation: cardSlideIn 0.4s ease;
+  overflow: hidden;
+}
+
+.contact-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, #FF6B9D, #E8A0BF);
+  opacity: 0.7;
+  transition: opacity var(--transition-fast);
+}
+
+.contact-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px rgba(232, 160, 191, 0.2);
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.contact-card:hover::before {
+  opacity: 1;
+}
+
+/* Avatar */
+.contact-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.contact-avatar-emoji {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+}
+
+/* Info Area */
+.contact-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.contact-name {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.contact-relation-tag {
+  display: inline-block;
+  font-size: var(--font-size-xs);
+  color: #E8A0BF;
+  background: rgba(232, 160, 191, 0.12);
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  margin-right: 6px;
+}
+
+/* Countdown */
+.contact-countdown {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: var(--font-size-xs);
+}
+
+.countdown-label {
+  color: var(--text-muted);
+}
+
+.countdown-value {
+  font-weight: var(--font-weight-bold);
+  color: #E8A0BF;
+}
+
+/* Attr Preview Tags */
+.contact-attr-preview {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.attr-preview-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: rgba(0, 0, 0, 0.04);
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+  border-left: 2.5px solid var(--tag-color);
+}
+
+/* Contact Actions (hover visible) */
+.contact-actions-menu {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.contact-card:hover .contact-actions-menu {
+  opacity: 1;
+}
+
+/* Empty State - Contacts */
+.contacts-empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 60px 20px;
+}
+
+/* ============================================
+   Contact Edit Modal
+   ============================================ */
+
+.contact-edit-content {
+  width: 92vw;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: modalSlideUp 0.4s ease;
+}
+
+/* Basic Info Row */
+.edit-basic-info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.edit-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-secondary);
+}
+
+/* Emoji Picker */
+.emoji-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+}
+
+.emoji-btn {
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emoji-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.1);
+}
+
+.emoji-btn.active {
+  border-color: #FF6B9D;
+  background: rgba(255, 107, 157, 0.15);
+  box-shadow: 0 0 8px rgba(255, 107, 157, 0.25);
+}
+
+/* Preset Tags Bar */
+.preset-tags-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: var(--space-sm);
+  background: rgba(255, 107, 157, 0.06);
+  border: 1px dashed rgba(255, 107, 157, 0.25);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-md);
+}
+
+.preset-label {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.preset-tag-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary);
+  font-family: var(--font-family);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.preset-tag-btn:hover {
+  background: rgba(255, 107, 157, 0.15);
+  border-color: rgba(255, 107, 157, 0.35);
+  color: var(--text-primary);
+}
+
+/* Attrs Container */
+.attrs-container {
+  margin-bottom: var(--space-md);
+}
+
+.attrs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+}
+
+.add-attr-btn {
+  padding: 3px 12px;
+  border: 1px dashed var(--glass-border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-family);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.add-attr-btn:hover {
+  color: var(--text-primary);
+  border-color: rgba(255, 107, 157, 0.4);
+  background: rgba(255, 107, 157, 0.06);
+}
+
+/* Attr Rows List */
+.attrs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.attr-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  animation: rowFadeIn 0.2s ease;
+}
+
+@keyframes rowFadeIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.attr-row-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.attr-row-key {
+  width: 120px !important;
+  min-width: 100px !important;
+  font-size: var(--font-size-xs) !important;
+  padding: 6px 8px !important;
+}
+
+.attr-row-value {
+  flex: 1;
+  font-size: var(--font-size-xs) !important;
+  padding: 6px 8px !important;
+}
+
+.attr-delete-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 71, 87, 0.08);
+  color: var(--temp-urgent);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+  line-height: 1;
+  padding: 0;
+}
+
+.attr-delete-btn:hover {
+  background: rgba(255, 71, 87, 0.2);
+  transform: scale(1.15);
+}
+
+/* Custom Add Row */
+.custom-add-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px;
+  border-top: 1px dashed var(--glass-border);
+  margin-top: 4px;
+}
+
+.attr-input {
+  flex: 1;
+  font-size: var(--font-size-xs) !important;
+  padding: 6px 10px !important;
+}
+
+/* ============================================
+   Contact Detail Modal
+   ============================================ */
+
+.contact-detail-content {
+  width: 92vw;
+  max-width: 480px;
+  max-height: 80vh;
+  overflow-y: auto;
+  animation: modalSlideUp 0.4s ease;
+}
+
+.contact-detail-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.detail-meta h3.detail-name {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  margin-bottom: 2px;
+}
+
+.detail-updated {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.detail-body {
+  margin-bottom: var(--space-lg);
+}
+
+/* Attr Groups in Detail */
+.attr-group {
+  margin-bottom: var(--space-md);
+}
+
+.attr-group-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--space-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.attr-group-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--group-color);
+}
+
+.attr-group-label {
+  color: var(--text-secondary);
+}
+
+.attr-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 14px;
+}
+
+.attr-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.attr-key {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  min-width: 72px;
+  flex-shrink: 0;
+}
+
+.attr-value {
+  font-size: var(--font-size-sm);
+  word-break: break-all;
+}
+
+.attr-date-value {
+  font-weight: var(--font-weight-medium);
+  color: #C44569;
+  background: rgba(196, 69, 105, 0.08);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+/* Events Section */
+.detail-events-section {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--glass-border);
+}
+
+.detail-section-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-secondary);
+  margin-bottom: var(--space-sm);
+}
+
+.event-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-left: 3px solid #90A4AE;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: rgba(255, 255, 255, 0.06);
+  margin-bottom: 6px;
+}
+
+.event-label {
+  flex: 1;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.event-date {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.event-countdown {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: #E8A0BF;
+}
+
+/* ============================================
+   Dashboard: Social Reminder Card
+   ============================================ */
+
+.social-card {
+  border-left: 4px solid #FF6B9D;
+  background: linear-gradient(135deg, rgba(255, 107, 157, 0.06), rgba(232, 160, 191, 0.04));
+}
+
+.social-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.social-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+  animation: slideInLeft 0.4s ease;
+}
+
+.social-item:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.social-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #FF6B9D, #E8A0BF);
+  box-shadow: 0 2px 8px rgba(255, 107, 157, 0.25);
+}
+
+.social-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.social-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.social-desc {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.social-countdown {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: #E8A0BF;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Passive Memory Hint (in agent reply) */
+.memory-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  margin-top: 10px;
+  background: rgba(123, 211, 143, 0.08);
+  border-left: 3px solid #7BD38F;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  animation: hintFadeIn 0.4s ease;
+}
+
+@keyframes hintFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.memory-hint-close {
+  margin-left: auto;
+  cursor: pointer;
+  opacity: 0.5;
+  font-size: 14px;
+  transition: opacity 0.15s;
+}
+
+.memory-hint-close:hover {
+  opacity: 1;
 }
 
 /* === Responsive === */

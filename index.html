@@ -40,6 +40,10 @@
         <span class="tab-icon">&#128231;</span>
         <span class="tab-label">邮件中心</span>
       </a>
+      <a href="#/contacts" class="nav-tab" data-view="contacts">
+        <span class="tab-icon">&#10084;&#65039;</span>
+        <span class="tab-label">联系人</span>
+      </a>
     </div>
     <div class="nav-actions">
       <button class="btn-icon" id="btn-llm-settings" title="LLM 设置" onclick="LLM.openSettings()">
@@ -262,6 +266,34 @@
       </div>
     </section>
 
+    <!-- ===== Contacts View ===== -->
+    <section id="view-contacts" class="view">
+      <div class="view-inner contacts-view">
+        <div class="contacts-header">
+          <h1 class="view-title">&#10084;&#65039; 我的联系人</h1>
+          <p class="view-desc">记录重要的人，AI 会帮你记住一切</p>
+          <span class="contacts-stat" id="contacts-count">0 位联系人</span>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="contacts-toolbar">
+          <button class="btn-neu btn-neu-primary" onclick="ContactManager.openCreateModal()">
+            <span>&#43;</span> 添加联系人
+          </button>
+          <div class="contacts-search-wrap">
+            <input type="text" id="contacts-search" class="llm-input contacts-search"
+              placeholder="搜索联系人..." oninput="ContactManager.onSearch()" />
+            <span class="search-icon">&#128269;</span>
+          </div>
+        </div>
+
+        <!-- Contact List / Grid -->
+        <div id="contacts-list" class="contacts-list-container">
+          <!-- 动态渲染 -->
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- Toast Container -->
@@ -273,13 +305,13 @@
       <div class="modal-header">
         <span class="modal-icon">🌍</span>
         <h2 class="modal-title">切换城市</h2>
-        <button class="btn-icon modal-close" onclick="Weather.closeCitySelector()">&times;</button>
+        <button class="btn-icon modal-close" onclick="Ambience.closeCitySelector()">&times;</button>
       </div>
       <div class="modal-body">
         <input type="text" id="city-search-input" class="city-search-input"
           placeholder="输入城市名称，如 上海、东京、New York..."
-          oninput="Weather.onCitySearchInput(this.value)"
-          onkeydown="if(event.key==='Enter')Weather.onCitySearchInput(this.value)">
+          oninput="Ambience.onCitySearchInput(this.value)"
+          onkeydown="if(event.key==='Enter')Ambience.onCitySearchInput(this.value)">
         <div id="city-search-results" class="city-search-results">
           <div class="city-search-hint">输入城市名称搜索...</div>
         </div>
@@ -345,6 +377,36 @@
     </div>
   </div>
 
+  <!-- Contact Edit Modal -->
+  <div class="modal-overlay hidden" id="contact-edit-modal">
+    <div class="card glass-card contact-edit-content">
+      <div class="modal-header">
+        <span class="modal-icon">&#10084;&#65039;</span>
+        <h2 class="modal-title" id="contact-edit-title">编辑联系人</h2>
+        <button class="btn-icon modal-close" onclick="ContactManager.closeEditModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="contact-edit-body">
+        <!-- 动态内容 -->
+      </div>
+      <div class="modal-actions">
+        <button class="btn-neu btn-neu-ghost" onclick="ContactManager.closeEditModal()">取消</button>
+        <button class="btn-neu btn-neu-primary" onclick="ContactManager.saveContact()">&#10003; 保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact Detail Modal -->
+  <div class="modal-overlay hidden" id="contact-detail-modal">
+    <div class="card glass-card contact-detail-content">
+      <div class="modal-body" id="contact-detail-body">
+        <!-- 动态详情内容 -->
+      </div>
+      <div class="modal-actions">
+        <button class="btn-neu btn-neu-ghost" onclick="ContactManager.closeDetailModal()">关闭</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Scripts (dependency order) -->
   <script src="js/utils.js"></script>
   <script src="js/storage.js"></script>
@@ -355,7 +417,8 @@
   <script src="js/calendar.js"></script>
   <script src="js/dashboard.js"></script>
   <script src="js/mail.js"></script>
-  <script src="js/weather.js"></script>
+  <script src="js/contacts.js"></script>
+  <script src="js/ambience.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
