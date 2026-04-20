@@ -794,12 +794,17 @@ const AnniversaryEngine = {
 };
 
 /* ============================================
-   AI 建议引擎（偏好感知 + 本地降级）
+   AI 建议引擎（偏好感知 + 本地降级 + 双向数据供给）
+   
+   设计原则：
+   - 本地 _buildSuggestion()：纯模板兜底（无网络/LLM 时使用）
+   - buildContextForLLM()：打包联系人+用户画像数据交给 LLM 做智能双向匹配
+   - 双向匹配逻辑由 LLM 自主决定，不硬编码函数
    ============================================ */
 const SuggestionEngine = {
 
   /**
-   * 生成智能建议
+   * 生成智能建议（本地模式：基于模板的降级建议）
    * @param {Array} contacts - 联系人列表
    * @param {number} daysAhead - 天数范围
    * @returns {Array} 建议列表
@@ -815,8 +820,6 @@ const SuggestionEngine = {
 
       for (const event of events) {
         if (event.dateObj > maxDate) continue;
-
-        // 基于偏好生成建议文案
         const suggestion = this._buildSuggestion(contact, event, attrs);
         suggestions.push(suggestion);
       }
@@ -827,7 +830,67 @@ const SuggestionEngine = {
   },
 
   /**
-   * 构建单条建议
+   * 🆕 为 LLM 构建双向上下文数据
+   * 将联系人的即将到来事件 + 联系人偏好 + 用户画像打包，
+   * 让 LLM 自主做双向匹配分析。
+   *
+   * @param {Object} options - { contacts, daysAhead?, scenario?, targetName? }
+   * @returns {Object} { events: [], contactDataMap: {}, userProfile: {}, summary: string }
+   */
+  buildContextForLLM(options = {}) {
+    const {
+      contacts,
+      daysAhead = 7,
+      scenario = 'general',
+      targetContactName = null
+    } = options;
+
+    // 1. 筛选目标联系人
+    let targetContacts = contacts;
+    if (targetContactName) {
+      const q = targetContactName.toLowerCase().trim();
+      targetContacts = contacts.filter(c => c.name.toLowerCase().includes(q));
+    }
+
+    // 2. 收集事件 + 属性
+    const events = [];
+    const contactDataMap = {};  // name → { attrs, avatar, id }
+
+    for (const c of targetContacts) {
+      const cEvents = AnniversaryEngine.getUpcomingEvents(c, daysAhead);
+      for (const e of cEvents) {
+        events.push({
+          ...e,
+          contactName: c.name,
+          contactId: c.id
+        });
+      }
+      contactDataMap[c.name] = {
+        attrs: c.attrs || {},
+        avatar: c.avatar || c.name.charAt(0),
+        id: c.id
+      };
+    }
+
+    // 3. 获取用户画像
+    const userProfile = Storage.getUserProfile();
+
+    // 4. 生成摘要文本（帮助 LLM 快速理解全貌）
+    const eventSummary = events.map(e =>
+      `${e.label} (${e.countdown})`
+    ).join('、') || '近期无特殊事件';
+
+    return {
+      events,
+      contactDataMap,
+      userProfile: userProfile.attrs || {},
+      scenario,
+      summary: eventSummary
+    };
+  },
+
+  /**
+   * 构建单条建议（本地模板降级用）
    */
   _buildSuggestion(contact, event, attrs) {
     const baseSuggestion = {
@@ -842,16 +905,13 @@ const SuggestionEngine = {
       icon: event.icon
     };
 
-    // 根据事件类型和偏好补充建议内容
     switch (event.type) {
       case 'BIRTHDAY':
         const favoriteFood = this._findPref(attrs, ['喜欢', 'food', '食物']);
         const favoriteFlower = this._findPref(attrs, ['花', 'flower', '鲜花']);
         baseSuggestion.advice = favoriteFood ?
-          `TA 喜欢${favoriteFood}，可以准备一份相关的蛋糕 🎂` :
-          favoriteFlower ?
-          `TA 喜欢${favoriteFlower}，送一束花吧 🌸` :
-          '别忘了准备礼物和蛋糕！';
+          `TA 喜欢${favoriteFood}，可以准备相关的蛋糕 🎂` :
+          favoriteFlower ? `TA 喜欢${favoriteFlower}，送花吧 🌸` : '别忘了准备礼物和蛋糕！';
         baseSuggestion.actionText = `准备生日惊喜`;
         break;
 
@@ -873,10 +933,9 @@ const SuggestionEngine = {
     return baseSuggestion;
   },
 
-  /**
-   * 从属性中查找匹配偏好的值
-   */
+  /** 从属性中查找匹配偏好的值 */
   _findPref(attrs, keywords) {
+    if (!attrs) return null;
     for (const [key, value] of Object.entries(attrs)) {
       const k = key.toLowerCase();
       for (const kw of keywords) {
@@ -890,14 +949,12 @@ const SuggestionEngine = {
 
   /**
    * 本地降级建议模板（无 LLM 时使用）
-   * 返回基于关键词匹配的通用建议
    */
   getFallbackSuggestions(contacts) {
-    const templates = [
+    return [
       { text: '💡 提示：记得关注即将到来的特殊日期', priority: 1 },
       { text: '🎁 小建议：提前准备礼物总是好的选择', priority: 2 },
       { text: '💌 不妨给 TA 写张卡片表达心意', priority: 3 }
     ];
-    return templates;
   }
 };

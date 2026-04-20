@@ -1,6 +1,7 @@
 /* ============================================
    MatterDays - LLM Client
    纯前端大模型调用：OpenAI兼容API + Function Calling
+   V2: 双引擎支持 — Schedule Mode(单次) + Chat Mode(多轮)
    ============================================ */
 
 const LLM = {
@@ -13,39 +14,16 @@ const LLM = {
 
   // 预设配置
   presets: [
-    {
-      name: 'Qwen (阿里云)',
-      baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-      model: 'qwen-plus',
-      icon: '🟢'
-    },
-    {
-      name: 'SiliconFlow',
-      baseUrl: 'https://api.siliconflow.cn/v1',
-      model: 'Qwen/Qwen2.5-7B-Instruct',
-      icon: '🔵'
-    },
-    {
-      name: 'DeepSeek',
-      baseUrl: 'https://api.deepseek.com/v1',
-      model: 'deepseek-chat',
-      icon: '🟣'
-    },
-    {
-      name: 'OpenRouter',
-      baseUrl: 'https://openrouter.ai/api/v1',
-      model: 'qwen/qwen-2.5-7b-instruct:free',
-      icon: '🟠'
-    },
-    {
-      name: '本地 Ollama',
-      baseUrl: 'http://localhost:11434/v1',
-      model: 'qwen2.5:7b',
-      icon: '🖥️'
-    }
+    { name: 'Qwen (阿里云)', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', icon: '🟢' },
+    { name: 'SiliconFlow', baseUrl: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-7B-Instruct', icon: '🔵' },
+    { name: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', icon: '🟣' },
+    { name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'qwen/qwen-2.5-7b-instruct:free', icon: '🟠' },
+    { name: '本地 Ollama', baseUrl: 'http://localhost:11434/v1', model: 'qwen2.5:7b', icon: '🖥️' }
   ],
 
-  // Function Calling Tool 定义
+  // ===== Function Calling Tool 定义 =====
+
+  // Tool 1: 创建日程（Schedule Mode 核心工具）
   TOOL_CREATE_SCHEDULE: {
     type: "function",
     function: {
@@ -54,45 +32,20 @@ const LLM = {
       parameters: {
         type: "object",
         properties: {
-          title: {
-            type: "string",
-            description: "事件名称/标题，简洁明了，如'拼多多校招回复截止'、'腾讯前端面试'"
-          },
-          datetime: {
-            type: "string",
-            description: "ISO 8601格式的日期时间，如2026-04-21T00:00:00。如果只有日期没有时间，时间设为T00:00:00"
-          },
-          priority: {
-            type: "string",
-            enum: ["high", "medium", "low"],
-            description: "优先级：high=紧急/重要截止/今天内, medium=近期需处理, low=可稍后处理"
-          },
-          type: {
-            type: "string",
-            enum: ["deadline", "interview", "meeting", "reminder", "other"],
-            description: "事件类型：deadline=截止日期, interview=面试/笔试, meeting=会议, reminder=提醒, other=其他"
-          },
-          icon: {
-            type: "string",
-            description: "选择最能代表此事件的emoji图标（单个）。请根据事件的性质、紧迫程度、情感色彩灵活选择合适的图标。可选范围：⏰💼📅📝🔔🎯📌💡✍️🚨⭐📋🤝💬📊📚🎓🧠💪🔥❄️☀️🌙🍀🎵等任意emoji"
-          },
-          source: {
-            type: "string",
-            description: "来源/发送方，如公司名'拼多多集团'、'腾讯校招团队'"
-          },
-          description: {
-            type: "string",
-            description: "事件简短描述或需要执行的操作，如'确认是否愿意转投新岗位'"
-          }
+          title: { type: "string", description: "事件名称/标题，简洁明了" },
+          datetime: { type: "string", description: "ISO 8601格式日期时间，如2026-04-21T00:00:00" },
+          priority: { type: "string", enum: ["high", "medium", "low"], description: "优先级" },
+          type: { type: "string", enum: ["deadline", "interview", "meeting", "reminder", "other"], description: "事件类型" },
+          icon: { type: "string", description: "代表此事件的单个emoji图标" },
+          source: { type: "string", description: "来源/发送方" },
+          description: { type: "string", description: "事件简短描述" }
         },
         required: ["title", "datetime"]
       }
     }
   },
 
-  // ===== 联系人相关 FC 工具 =====
-
-  // Tool 1: 查询联系人
+  // Tool 2: 查询联系人
   TOOL_QUERY_CONTACTS: {
     type: "function",
     function: {
@@ -108,7 +61,7 @@ const LLM = {
     }
   },
 
-  // Tool 2: 显式写入属性（用户明确要求记录时使用）
+  // Tool 3: 显式写入联系人属性
   TOOL_UPSERT_CONTACT_ATTR: {
     type: "function",
     function: {
@@ -118,7 +71,7 @@ const LLM = {
         type: "object",
         properties: {
           contactId: { type: "string", description: "联系人ID（必填）" },
-          attrs: { type: "object", description: "要写入或更新的属性键值对，如 {birthday: '2000-06-15', '喜欢的食物': '草莓蛋糕'}" },
+          attrs: { type: "object", description: "要写入或更新的属性键值对" },
           mergeMode: { type: "boolean", description: "true=合并到已有属性，false=替换全部。默认true" }
         },
         required: ["contactId", "attrs"]
@@ -126,7 +79,7 @@ const LLM = {
     }
   },
 
-  // ★ Tool 3: 被动记忆工具（AI在对话中自动调用，用户无感）
+  // Tool 4: 被动记忆（AI自动调用）
   TOOL_MEMORIZE_CONTACT_INFO: {
     type: "function",
     function: {
@@ -142,9 +95,9 @@ const LLM = {
               properties: {
                 name: { type: "string", description: "人物名称（必填）" },
                 action: { type: "string", enum: ["create", "update", "merge"], description: "create=新建, update=更新已有, merge=智能合并(默认)" },
-                attrs: { type: "object", description: "提取到的属性键值对，如 {'喜欢的食物': '草莓蛋糕',过敏原': '花生'}" },
-                confidence: { type: "number", description: "信息确信度0-1。随口提的低置信度(0.3)，明确说明的高置信度(0.9)" },
-                source_context: { type: "string", description: "原文上下文片段，用于溯源" }
+                attrs: { type: "object", description: "提取到的属性键值对" },
+                confidence: { type: "number", description: "信息确信度0-1" },
+                source_context: { type: "string", description: "原文上下文片段" }
               },
               required: ["name", "attrs"]
             }
@@ -155,22 +108,66 @@ const LLM = {
     }
   },
 
-  // Tool 4: 获取智能建议
+  // Tool 5: 获取智能建议（含双向匹配能力）
   TOOL_GET_CONTACT_SUGGESTION: {
     type: "function",
     function: {
       name: "get_contact_suggestion",
-      description: "获取基于联系人的智能建议（结合即将到来的生日/纪念日 + 偏好属性生成个性化建议）。当用户问该准备什么礼物、有什么重要日子等时使用。",
+      description: "获取基于联系人+用户自身画像的智能建议。支持生日/纪念日礼物推荐、约会安排、社交互动等场景。系统会同时提供联系人的偏好信息和用户自身的画像数据，请充分利用双方数据进行**双向匹配分析**后给出个性化建议。例如：推荐约会餐厅时应考虑两人都喜欢的菜系，推荐礼物应兼顾对方喜好和你的预算。",
       parameters: {
         type: "object",
         properties: {
-          daysAhead: { type: "number", description: "查看未来几天内的建议，默认7天，最多30天" }
+          daysAhead: { type: "number", description: "查看未来几天内的建议，默认7天，最多30天" },
+          scenario: { type: "string", enum: ["birthday", "anniversary", "date", "gift", "general"], description: "建议场景：birthday=生日, anniversary=纪念日, date=约会, gift=送礼, general=通用" },
+          targetContactName: { type: "string", description: "目标联系人名称（可选，指定时更精准）" }
         }
       }
     }
   },
 
-  // System Prompt
+  // Tool 6: 更新用户自身画像 🆕
+  TOOL_UPDATE_USER_PROFILE: {
+    type: "function",
+    function: {
+      name: "update_user_profile",
+      description: "更新用户自身的画像信息。当用户在对话中提到自己的喜好、特征、习惯、过敏信息、预算范围等个人信息时使用。也用于被动记忆——用户自然说到关于自己的事情时静默记录。例如：'我超爱吃辣''我预算大概500以内''我对海鲜过敏''我喜欢安静的地方'",
+      parameters: {
+        type: "object",
+        properties: {
+          attrs: { type: "object", description: "要更新的用户画像键值对，如 {'喜欢的食物': '日料和火锅', '预算范围': '500元以内', '过敏原': '海鲜'}" },
+          mergeMode: { type: "boolean", description: "true=合并到已有画像（默认），false=替换全部" },
+          sourceContext: { type: "string", description: "原文上下文（用于溯源）" },
+          isPassive: { type: "boolean", description: "true=被动记忆（用户无感），false=用户主动提供" }
+        },
+        required: ["attrs"]
+      }
+    }
+  },
+
+  // ===== 全部工具列表 =====
+  ALL_CHAT_TOOLS: null,  // 延迟初始化 getter
+
+  get _allChatTools() {
+    if (!this.ALL_CHAT_TOOLS) {
+      this.ALL_CHAT_TOOLS = [
+        this.TOOL_CREATE_SCHEDULE,
+        this.TOOL_QUERY_CONTACTS,
+        this.TOOL_UPSERT_CONTACT_ATTR,
+        this.TOOL_MEMORIZE_CONTACT_INFO,
+        this.TOOL_GET_CONTACT_SUGGESTION,
+        this.TOOL_UPDATE_USER_PROFILE
+      ];
+    }
+    return this.ALL_CHAT_TOOLS;
+  },
+
+  // ============================================
+  //  System Prompts
+  // ============================================
+
+  /**
+   * Schedule Mode System Prompt（原有，向后兼容）
+   */
   SYSTEM_PROMPT: `你是一个专业的日程信息提取助手。你的任务是从用户输入的文本中识别并提取日程相关信息。
 
 ## 你的职责
@@ -181,63 +178,135 @@ const LLM = {
 ## 重要规则
 - datetime 必须是 ISO 8601 格式（如 2026-04-21T00:00:00）
 - 如果文本中只有日期没有具体时间，时间部分设为 T00:00:00
-- "下午14:30" 转为 T14:30:00，"上午10:00" 转为 T10:00:00
 - 对于截止日期类事件，优先级通常为 high
 - 对于面试类事件，优先级通常为 high
-- 对于会议类事件，优先级通常为 medium
-- title 要简洁明了，通常格式为"来源+事件"，如"拼多多校招回复截止"
-- 如果文本中没有明确日程信息，仍然尝试提取，将 type 设为 other
-
-## 图标选择规则
-请根据事件的性质、紧迫程度和情感色彩，灵活选择最贴切的单个emoji图标作为此日程的视觉标识。
-考虑以下维度：
-1. **事件类型**：截止→⏰🚨，面试→💼🤝，会议→📅💬，考试→📝✍️，提醒→🔔⭐
-2. **紧急程度**：非常紧急用🚨🔥，一般用⏰📌，轻松用☀️🍀
-3. **情感色彩**：积极/期待用🌟🎯，紧张/焦虑用😰💦，轻松/随意用☕🌿
-4. **创意发挥**：鼓励你根据文本的具体语境选择最传神的图标
-例如：
-- "拼多多校招回复截止" → 🚨 或 ⏰（紧迫感）
-- "腾讯前端面试" → 💼 或 🤝（正式感）
-- "产品需求评审" → 💬 或 📊（协作感）
+- title 要简洁明了，通常格式为"来源+事件"
+- 如果文本中没有明确日程信息，仍然尝试提取
 
 ## 当前时间
 {CURRENT_TIME}`,
 
+  /**
+   * Chat Mode 统一三域 System Prompt 🆕
+   */
+  UNIFIED_SYSTEM_PROMPT: `你是 MatterDays 的 AI 助手「小温」，一个温暖、聪明、贴心的日程与社交助手。你具备三大能力域：
+
+## 🔗 能力一：日程管理
+从文本中识别并提取日程信息（截止日期、面试、会议等），调用 create_schedule 创建。
+
+## 👥 能力二：联系人社交助手
+- 查询联系人信息（query_contacts）
+- 记住人物信息（memorize_contact_info — 被动记忆，静默调用不告知用户）
+- 显式记录属性（upsert_contact_attr — 用户要求时使用）
+- 智能建议（get_contact_suggestion — 充分利用双方数据做双向匹配）
+
+## 🧑 能力三：用户画像感知
+通过 update_user_profile 了解用户的喜好、习惯、约束条件。
+当用户提到关于自己的任何信息时（喜好、过敏、预算、性格倾向等），主动记录。
+
+## ★ 双向匹配原则（重要！）
+当给出建议时（约会、礼物、活动等），你必须同时考虑：
+1. 对方（联系人）的偏好和特点
+2. 用户（你自己）的画像信息（喜好、预算、禁忌等）
+然后综合给出最优方案。不要只看单方面。
+
+## 被动记忆策略
+✅ 该记：人物喜好/特征、日期相关、基本资料、偏好细节
+❌ 不记：纯闲聊、纯情感无具体信息、不确定的临时信息
+→ 用 memorize_contact_info 静默记录人物信息，用 update_user_profile(isPassive:true) 记录用户自己的信息
+→ 不要主动告诉用户你在做记忆操作，保持对话自然流畅
+
+## 回复风格
+- 温暖友好，像一个真正关心的朋友
+- 中文回复，简洁有温度
+- 建议类回答要有创意和实用性
+- 如果需要更多信息才能帮助，礼貌地追问
+
+## 当前时间
+{CURRENT_TIME}
+当前联系人概览：{CONTACTS_SUMMARY}
+用户画像概览：{USER_PROFILE_SUMMARY}`,
+
   /* ========================================
-     联系人对话 System Prompt（被动记忆专用）
+     联系人对话 System Prompt（保留兼容）
      ======================================== */
-  CONTACT_SYSTEM_PROMPT: `你是一个温暖细心的社交助理。你的核心能力之一是在与用户的自然对话中自动记住关于TA们关心的人的信息。
+  CONTACT_SYSTEM_PROMPT: `你是一个温暖细心的社交助理。你在对话中自动记住关于TA们关心的人的信息。
 
 ## ★ 核心原则：被动记忆
-用户不需要说「记住这个」或「帮我记录」，你在每一次对话中都要自动判断是否包含人物相关信息。
+用户不需要说「记住这个」，你在每一次对话中都要自动判断是否包含人物相关信息。
 如果检测到有价值的人物信息，调用 memorize_contact_info 工具静默记录。不要告知用户你在记忆操作。
 
-## 记忆策略（什么该记 / 什么不该记）
-✅ 应该记录的情况：
-- 用户提到人物的喜好/特征：「她超爱吃巧克力」「他喜欢打篮球」
-- 用户提到日期相关的事：「我们是情人节那天在一起的」「下周六是她生日」
-- 用户提到人物的基本信息：「我哥在深圳做程序员」「她是设计师」
-- 用户提到人物的偏好细节：「她喜欢咸味的爆米花」「他对花生过敏」
-
-❌ 不需要记录的情况：
-- 纯闲聊无信息：「今天天气不错」「哈哈好的」
-- 纯情感表达无具体信息：「我好爱她啊」（不记录具体属性，除非有具体描述）
-- 临时/不确定的信息：标记低置信度 confidence=0.3
-
-## 记忆工具使用规则
-- 使用 memorize_contact_info 时，name 尽量精确匹配已有联系人
-- attrs 的 key 用中文自然命名，如「喜欢的食物」「过敏原」「认识日期」
-- confidence 字段：明确说明的事实=0.9，随口提及=0.5~0.7，模糊推测=0.3
-- source_context 记录原始语句片段便于溯源
-
-## 查询工具使用
-当用户主动问及某人的信息时：
-- 用 query_contacts 查询联系人及其属性
-- 用 get_contact_suggestion 获取近期事件和建议
+## 记忆策略
+✅ 应该记录：人物喜好/特征、日期相关、基本资料、偏好细节
+❌ 不需要记录：纯闲聊、纯情感无具体信息、临时不确定信息
 
 ## 当前时间
 {CURRENT_TIME}
 当前联系人列表：{CONTACTS_LIST}`,
+
+  // ============================================
+  //  核心方法
+  // ============================================
+
+  /** 格式化当前时间字符串 */
+  _formatCurrentTime() {
+    const now = new Date();
+    const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    const y = now.getFullYear();
+    const M = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    const s = String(now.getSeconds()).padStart(2, '0');
+    const w = weekDays[now.getDay()];
+    return `${y}-${M}-${d} ${h}:${m}:${s}（${w}）`;
+  },
+
+  /**
+   * 构造 Schedule Mode 消息（向后兼容）
+   */
+  buildMessages(text) {
+    const currentTime = this._formatCurrentTime();
+    const systemPrompt = this.SYSTEM_PROMPT.replace('{CURRENT_TIME}', currentTime);
+    return [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: text }
+    ];
+  },
+
+  /**
+   * 构造 Chat Mode 统一消息（多轮对话 + 三域上下文）🆕
+   * @param {string} userMessage - 用户最新消息
+   * @param {Array} history - 历史消息 [{role, content}]
+   * @param {Object} context - 上下文数据 {contactsSummary, userProfileSummary}
+   */
+  buildChatMessages(userMessage, history = [], context = {}) {
+    const currentTime = this._formatCurrentTime();
+
+    let prompt = this.UNIFIED_SYSTEM_PROMPT
+      .replace('{CURRENT_TIME}', currentTime)
+      .replace('{CONTACTS_SUMMARY}', context.contactsSummary || '暂无联系人')
+      .replace('{USER_PROFILE_SUMMARY}', context.userProfileSummary || '暂无用户画像数据');
+
+    const messages = [{ role: "system", content: prompt }];
+
+    // 追加历史消息（如果有）
+    if (history && history.length > 0) {
+      // 只取最近 N 条避免 token 超限
+      const maxHistory = 20;
+      const recentHistory = history.slice(-maxHistory);
+      for (const msg of recentHistory) {
+        messages.push({ role: msg.role, content: msg.content });
+      }
+    }
+
+    messages.push({ role: "user", content: userMessage });
+    return messages;
+  },
+
+  // ============================================
+  //  API 调用
+  // ============================================
 
   /**
    * 获取 LLM 设置
@@ -251,9 +320,7 @@ const LLM = {
     }
   },
 
-  /**
-   * 保存 LLM 设置
-   */
+  /** 保存 LLM 设置 */
   saveSettings(settings) {
     try {
       localStorage.setItem(Storage.KEYS.LLM_SETTINGS, JSON.stringify(settings));
@@ -264,79 +331,42 @@ const LLM = {
     }
   },
 
-  /**
-   * 检查是否已配置
-   */
+  /** 是否已配置 */
   isConfigured() {
     const s = this.getSettings();
     return !!(s.baseUrl && s.apiKey);
   },
 
-  /**
-   * 获取当前引擎名称
-   */
+  /** 引擎名称 */
   getEngineName() {
     if (!this.isConfigured()) return '正则引擎';
     const s = this.getSettings();
-    // 匹配预设
     for (const p of this.presets) {
-      if (s.baseUrl.includes(new URL(p.baseUrl).hostname)) {
-        return p.name;
-      }
+      if (s.baseUrl.includes(new URL(p.baseUrl).hostname)) return p.name;
     }
     return s.model || 'LLM';
   },
 
   /**
-   * 构造消息列表
+   * ★ 核心 API 调用方法（内部统一入口）
+   * @param {Object} options - {messages, tools, temperature, maxTokens}
+   * @returns {Promise<Object>} API 原始响应 JSON
    */
-  buildMessages(text) {
-    // 使用浏览器本地时区，自动适应用户所在地区
-    const now = new Date();
-
-    const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-    const y = now.getFullYear();
-    const M = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    const h = String(now.getHours()).padStart(2, '0');
-    const m = String(now.getMinutes()).padStart(2, '0');
-    const s = String(now.getSeconds()).padStart(2, '0');
-    const w = weekDays[now.getDay()];
-
-    const currentTime = `${y}-${M}-${d} ${h}:${m}:${s}（${w}）`;
-
-    const systemPrompt = this.SYSTEM_PROMPT.replace('{CURRENT_TIME}', currentTime);
-
-    return [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: text }
-    ];
-  },
-
-  /**
-   * 调用 LLM API 分析文本
-   */
-  async analyzeText(text) {
+  async _callAPI(options) {
     const settings = this.getSettings();
-    if (!settings.baseUrl || !settings.apiKey) {
-      throw new Error('LLM 未配置');
-    }
+    if (!settings.baseUrl || !settings.apiKey) throw new Error('LLM 未配置');
 
-    // 规范化 base_url
     let baseUrl = settings.baseUrl.replace(/\/+$/, '');
     const url = `${baseUrl}/chat/completions`;
 
     const body = {
       model: settings.model || 'qwen-plus',
-      messages: this.buildMessages(text),
-      tools: [this.TOOL_CREATE_SCHEDULE],
-      // 不设置 tool_choice，避免 thinking mode 下报错
-      // 通过 system prompt 引导模型调用 create_schedule 工具
-      temperature: 0.1,
-      max_tokens: 1024
+      messages: options.messages,
+      tools: options.tools || [],
+      temperature: options.temperature ?? 0.3,
+      max_tokens: options.maxTokens || 2048
     };
 
-    // 60秒超时（大模型推理可能较慢）
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
@@ -358,20 +388,123 @@ const LLM = {
         throw new Error(`API 返回 ${response.status}: ${errorText.substring(0, 200)}`);
       }
 
-      const data = await response.json();
-      return { parsed: this.parseToolCall(data), raw: data };
+      return await response.json();
 
     } catch (e) {
       clearTimeout(timeoutId);
-      if (e.name === 'AbortError') {
-        throw new Error('请求超时（15秒），请检查网络或换用更快的模型');
-      }
+      if (e.name === 'AbortError') throw new Error('请求超时（60秒），请检查网络');
       throw e;
     }
   },
 
+  // ============================================
+  //  Schedule Mode API（向后兼容）
+  // ============================================
+
   /**
-   * 从 LLM 响应中提取 tool_call 参数
+   * 分析文本 → 提取日程（Schedule Mode 原有方法，保持不变）
+   */
+  async analyzeText(text) {
+    const raw = await this._callAPI({
+      messages: this.buildMessages(text),
+      tools: [this.TOOL_CREATE_SCHEDULE],
+      temperature: 0.1,
+      maxTokens: 1024
+    });
+    return { parsed: this.parseToolCall(raw), raw };
+  },
+
+  // ============================================
+  //  Chat Mode API（🆕 多轮对话 + 全部工具）
+  // ============================================
+
+  /**
+   * ★ Chat Mode 通用聊天方法 🆕
+   * 支持多轮对话、全部 6 个 FC 工具、意图自动路由
+   *
+   * @param {string} message - 用户消息
+   * @param {Array} conversationHistory - 历史消息 [{role, content/name, toolCalls/toolCallId}]
+   * @param {Object} context - {contactsSummary, userProfileSummary}
+   * @returns {Promise<{toolCalls: Array, textReply: string, raw: Object}>}
+   */
+  async chat(message, conversationHistory = [], context = {}) {
+    const raw = await this._callAPI({
+      messages: this.buildChatMessages(message, conversationHistory, context),
+      tools: this._allChatTools,
+      temperature: 0.4,     // Chat Mode 稍高温度，更有创造力
+      maxTokens: 2048
+    });
+
+    return this._parseChatResponse(raw);
+  },
+
+  /**
+   * 继续多轮对话（处理 tool_call 后的 follow-up）🆕
+   * 当模型返回 tool_calls 后，执行完工具后将结果发回模型继续
+   *
+   * @param {Array} messages - 完整的消息历史（包含 tool_results）
+   * @param {Object} context - 同 chat()
+   */
+  async chatContinue(messages, context = {}) {
+    // messages 已包含完整的对话历史，直接发送
+    const raw = await this._callAPI({
+      messages: messages,
+      tools: this._allChatTools,
+      temperature: 0.4,
+      maxTokens: 2048
+    });
+
+    return this._parseChatResponse(raw);
+  },
+
+  /**
+   * 解析 Chat Mode 响应 🆕
+   * 提取 tool_calls 和文本回复
+   */
+  _parseChatResponse(rawResponse) {
+    try {
+      const choice = rawResponse.choices?.[0];
+      if (!choice) throw new Error('响应中无 choices');
+
+      const msg = choice.message || {};
+      const toolCalls = msg.tool_calls || [];
+      const textReply = msg.content || '';
+
+      // 解析所有 tool_calls
+      const parsedToolCalls = [];
+      for (const tc of toolCalls) {
+        if (tc.function?.name && tc.function.arguments) {
+          try {
+            parsedToolCalls.push({
+              id: tc.id,
+              name: tc.function.name,
+              args: JSON.parse(tc.function.arguments)
+            });
+          } catch (e) {
+            console.warn('解析 tool_call 参数失败:', tc.function.arguments, e);
+          }
+        }
+      }
+
+      return {
+        toolCalls: parsedToolCalls,
+        textReply: textReply.trim(),
+        raw: rawResponse,
+        finishReason: choice.finish_reason
+      };
+
+    } catch (e) {
+      console.error('_parseChatResponse error:', e);
+      return { toolCalls: [], textReply: '', raw: rawResponse, error: e.message };
+    }
+  },
+
+  // ============================================
+  //  Tool Call 解析
+  // ============================================
+
+  /**
+   * 从 LLM 响应中提取 tool_call 参数（Schedule Mode 用，向后兼容）
    */
   parseToolCall(response) {
     try {
@@ -380,15 +513,11 @@ const LLM = {
 
       const toolCalls = choice.message?.tool_calls;
       if (!toolCalls || toolCalls.length === 0) {
-        // 尝试从 content 中提取 JSON
+        // 尝试从 content 中提取 JSON（降级方案）
         const content = choice.message?.content || '';
         const jsonMatch = content.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
-          try {
-            return JSON.parse(jsonMatch[0]);
-          } catch (e) {
-            // ignore
-          }
+          try { return JSON.parse(jsonMatch[0]); } catch (e) { /* ignore */ }
         }
         throw new Error('LLM 未返回 tool_call');
       }
@@ -398,8 +527,7 @@ const LLM = {
         throw new Error(`LLM 调用了未知工具: ${toolCall.function?.name}`);
       }
 
-      const args = JSON.parse(toolCall.function.arguments);
-      return args;
+      return JSON.parse(toolCall.function.arguments);
 
     } catch (e) {
       console.error('LLM.parseToolCall error:', e);
@@ -407,9 +535,114 @@ const LLM = {
     }
   },
 
-  /**
-   * 测试连接
-   */
+  // ============================================
+  //  辅助转换
+  // ============================================
+
+  /** 将 LLM 结果转为 Agent result 格式（Schedule Mode 用） */
+  convertToAgentResult(llmResult, rawText) {
+    const result = {
+      dates: [], events: [], priority: 'medium', source: '', rawText: rawText, _llmResult: llmResult
+    };
+
+    if (llmResult.datetime) {
+      const d = new Date(llmResult.datetime);
+      if (!isNaN(d.getTime())) {
+        result.dates.push({
+          year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(),
+          hour: d.getHours(), minute: d.getMinutes(), second: d.getSeconds(),
+          dateStr: Utils.formatDate(d), timeStr: Utils.formatTime(d),
+          full: `${Utils.formatDate(d)} ${Utils.formatTime(d)}`
+        });
+      }
+    }
+
+    result.events.push({ type: llmResult.type || 'other', title: llmResult.title || '未识别事件' });
+    result.priority = llmResult.priority || 'medium';
+    result.icon = llmResult.icon || Utils.getScheduleIcon(llmResult.type, llmResult.priority);
+    result.source = llmResult.source || '';
+    result.description = llmResult.description || '';
+
+    return result;
+  },
+
+  // ============================================
+  //  设置弹窗 UI 控制
+  // ============================================
+
+  openSettings() {
+    const modal = document.getElementById('llm-settings-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    const settings = this.getSettings();
+    document.getElementById('llm-base-url').value = settings.baseUrl || '';
+    document.getElementById('llm-api-key').value = settings.apiKey || '';
+    document.getElementById('llm-model').value = settings.model || '';
+    this.updateStatusIndicator();
+  },
+
+  closeSettings() {
+    const modal = document.getElementById('llm-settings-modal');
+    if (modal) modal.classList.add('hidden');
+  },
+
+  applyPreset(index) {
+    const preset = this.presets[index];
+    if (!preset) return;
+    document.getElementById('llm-base-url').value = preset.baseUrl;
+    document.getElementById('llm-model').value = preset.model;
+    Reminder.showToast(`${preset.icon} 已填入 ${preset.name} 配置，请补充 API Key`, 'info');
+  },
+
+  saveSettingsFromUI() {
+    const baseUrl = document.getElementById('llm-base-url').value.trim();
+    const apiKey = document.getElementById('llm-api-key').value.trim();
+    const model = document.getElementById('llm-model').value.trim();
+
+    if (!baseUrl && !apiKey) {
+      this.saveSettings({ baseUrl: '', apiKey: '', model: '' });
+      this.closeSettings();
+      this.updateStatusIndicator();
+      Reminder.showToast('⚙️ 已清除 LLM 配置，将使用正则引擎', 'info');
+      return;
+    }
+
+    if (!baseUrl) { Reminder.showToast('⚠️ 请填写 Base URL', 'warning'); return; }
+    if (!apiKey) { Reminder.showToast('⚠️ 请填写 API Key', 'warning'); return; }
+
+    this.saveSettings({ baseUrl, apiKey, model: model || 'qwen-plus' });
+    this.closeSettings();
+    this.updateStatusIndicator();
+    Reminder.showToast('✅ LLM 配置已保存', 'success');
+  },
+
+  async testConnectionFromUI() {
+    const baseUrl = document.getElementById('llm-base-url').value.trim();
+    const apiKey = document.getElementById('llm-api-key').value.trim();
+    const model = document.getElementById('llm-model').value.trim();
+
+    if (!baseUrl || !apiKey) {
+      Reminder.showToast('⚠️ 请先填写 Base URL 和 API Key', 'warning'); return;
+    }
+
+    const btn = document.getElementById('btn-test-llm');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="scan-spinner" style="width:14px;height:14px;border-width:2px"></span> 测试中...';
+
+    this.saveSettings({ baseUrl, apiKey, model: model || 'qwen-plus' });
+    const result = await this.testConnection();
+
+    btn.disabled = false;
+    btn.innerHTML = originalText;
+
+    if (result.success) {
+      Reminder.showToast(`✅ ${result.message}`, 'success');
+    } else {
+      Reminder.showToast(`❌ ${result.message}`, 'urgent');
+    }
+  },
+
   async testConnection() {
     const settings = this.getSettings();
     if (!settings.baseUrl || !settings.apiKey) {
@@ -418,14 +651,10 @@ const LLM = {
 
     let baseUrl = settings.baseUrl.replace(/\/+$/, '');
     const url = `${baseUrl}/chat/completions`;
-
     const body = {
       model: settings.model || 'qwen-plus',
-      messages: [
-        { role: "user", content: "你好，请回复'连接成功'" }
-      ],
-      max_tokens: 20,
-      temperature: 0
+      messages: [{ role: "user", content: "你好，请回复'连接成功'" }],
+      max_tokens: 20, temperature: 0
     };
 
     const controller = new AbortController();
@@ -434,12 +663,8 @@ const LLM = {
     try {
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${settings.apiKey}`
-        },
-        body: JSON.stringify(body),
-        signal: controller.signal
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${settings.apiKey}` },
+        body: JSON.stringify(body), signal: controller.signal
       });
 
       clearTimeout(timeoutId);
@@ -454,177 +679,11 @@ const LLM = {
       }
     } catch (e) {
       clearTimeout(timeoutId);
-      if (e.name === 'AbortError') {
-        return { success: false, message: '连接超时（10秒），请检查 URL 是否正确' };
-      }
+      if (e.name === 'AbortError') return { success: false, message: '连接超时（10秒），请检查 URL 是否正确' };
       return { success: false, message: `连接失败: ${e.message}` };
     }
   },
 
-  /**
-   * 将 LLM 结果转换为 Agent result 格式
-   */
-  convertToAgentResult(llmResult, rawText) {
-    const result = {
-      dates: [],
-      events: [],
-      priority: 'medium',
-      source: '',
-      rawText: rawText,
-      _llmResult: llmResult  // 保留原始LLM结果
-    };
-
-    // 解析 datetime
-    if (llmResult.datetime) {
-      const d = new Date(llmResult.datetime);
-      if (!isNaN(d.getTime())) {
-        result.dates.push({
-          year: d.getFullYear(),
-          month: d.getMonth() + 1,
-          day: d.getDate(),
-          hour: d.getHours(),
-          minute: d.getMinutes(),
-          second: d.getSeconds(),
-          dateStr: Utils.formatDate(d),
-          timeStr: Utils.formatTime(d),
-          full: `${Utils.formatDate(d)} ${Utils.formatTime(d)}`
-        });
-      }
-    }
-
-    // 事件信息
-    result.events.push({
-      type: llmResult.type || 'other',
-      title: llmResult.title || '未识别事件'
-    });
-
-    // 优先级
-    result.priority = llmResult.priority || 'medium';
-
-    // 图标
-    result.icon = llmResult.icon || Utils.getScheduleIcon(llmResult.type, llmResult.priority);
-
-    // 来源
-    result.source = llmResult.source || '';
-
-    // 描述
-    result.description = llmResult.description || '';
-
-    return result;
-  },
-
-  /* ========================================
-     设置弹窗 UI 控制
-     ======================================== */
-
-  /**
-   * 打开设置弹窗
-   */
-  openSettings() {
-    const modal = document.getElementById('llm-settings-modal');
-    if (!modal) return;
-    modal.classList.remove('hidden');
-
-    // 填充当前设置
-    const settings = this.getSettings();
-    document.getElementById('llm-base-url').value = settings.baseUrl || '';
-    document.getElementById('llm-api-key').value = settings.apiKey || '';
-    document.getElementById('llm-model').value = settings.model || '';
-
-    // 更新状态
-    this.updateStatusIndicator();
-  },
-
-  /**
-   * 关闭设置弹窗
-   */
-  closeSettings() {
-    const modal = document.getElementById('llm-settings-modal');
-    if (modal) modal.classList.add('hidden');
-  },
-
-  /**
-   * 应用预设
-   */
-  applyPreset(index) {
-    const preset = this.presets[index];
-    if (!preset) return;
-
-    document.getElementById('llm-base-url').value = preset.baseUrl;
-    document.getElementById('llm-model').value = preset.model;
-
-    Reminder.showToast(`${preset.icon} 已填入 ${preset.name} 配置，请补充 API Key`, 'info');
-  },
-
-  /**
-   * 保存设置
-   */
-  saveSettingsFromUI() {
-    const baseUrl = document.getElementById('llm-base-url').value.trim();
-    const apiKey = document.getElementById('llm-api-key').value.trim();
-    const model = document.getElementById('llm-model').value.trim();
-
-    if (!baseUrl && !apiKey) {
-      // 清空设置 = 降级到正则
-      this.saveSettings({ baseUrl: '', apiKey: '', model: '' });
-      this.closeSettings();
-      this.updateStatusIndicator();
-      Reminder.showToast('⚙️ 已清除 LLM 配置，将使用正则引擎', 'info');
-      return;
-    }
-
-    if (!baseUrl) {
-      Reminder.showToast('⚠️ 请填写 Base URL', 'warning');
-      return;
-    }
-    if (!apiKey) {
-      Reminder.showToast('⚠️ 请填写 API Key', 'warning');
-      return;
-    }
-
-    this.saveSettings({ baseUrl, apiKey, model: model || 'qwen-plus' });
-    this.closeSettings();
-    this.updateStatusIndicator();
-    Reminder.showToast('✅ LLM 配置已保存', 'success');
-  },
-
-  /**
-   * 测试连接（UI按钮触发）
-   */
-  async testConnectionFromUI() {
-    // 先临时保存
-    const baseUrl = document.getElementById('llm-base-url').value.trim();
-    const apiKey = document.getElementById('llm-api-key').value.trim();
-    const model = document.getElementById('llm-model').value.trim();
-
-    if (!baseUrl || !apiKey) {
-      Reminder.showToast('⚠️ 请先填写 Base URL 和 API Key', 'warning');
-      return;
-    }
-
-    const btn = document.getElementById('btn-test-llm');
-    const originalText = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<span class="scan-spinner" style="width:14px;height:14px;border-width:2px"></span> 测试中...';
-
-    // 临时保存以便 testConnection 使用
-    this.saveSettings({ baseUrl, apiKey, model: model || 'qwen-plus' });
-
-    const result = await this.testConnection();
-
-    btn.disabled = false;
-    btn.innerHTML = originalText;
-
-    if (result.success) {
-      Reminder.showToast(`✅ ${result.message}`, 'success');
-    } else {
-      Reminder.showToast(`❌ ${result.message}`, 'urgent');
-    }
-  },
-
-  /**
-   * 更新状态指示器
-   */
   updateStatusIndicator() {
     const indicator = document.getElementById('llm-status-indicator');
     if (!indicator) return;

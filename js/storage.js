@@ -10,7 +10,8 @@ const Storage = {
     FILTER: 'matterdays_filter',
     LLM_SETTINGS: 'matterdays_llm_settings',
     WEATHER_LOCATION: 'matterdays_weather_location',
-    CONTACTS: 'matterdays_contacts'
+    CONTACTS: 'matterdays_contacts',
+    USER_PROFILE: 'matterdays_user_profile'   // 🆕 用户自身画像
   },
 
   /**
@@ -152,6 +153,7 @@ const Storage = {
       settings: this.getSettings(),
       filter: this.getFilter(),
       contacts: this.getContacts(),
+      userProfile: this.getUserProfile(),   // 🆕 包含用户画像
       exportedAt: new Date().toISOString()
     }, null, 2);
   },
@@ -307,5 +309,90 @@ const Storage = {
 
     this.saveContacts(contacts);
     return { created, updated, skipped };
+  },
+
+  /* ========================================
+     🆕 用户自身画像（UserProfile）存储方法
+     ======================================== */
+
+  /**
+   * 获取用户画像
+   * @returns {Object} { attrs: {...}, createdAt: string, updatedAt: string }
+   */
+  getUserProfile() {
+    try {
+      const data = localStorage.getItem(this.KEYS.USER_PROFILE);
+      if (data) return JSON.parse(data);
+      return { attrs: {}, createdAt: null, updatedAt: null };
+    } catch (e) {
+      console.error('Storage.getUserProfile error:', e);
+      return { attrs: {}, createdAt: null, updatedAt: null };
+    }
+  },
+
+  /** 保存完整用户画像（覆盖） */
+  saveUserProfile(profile) {
+    try {
+      const now = new Date().toISOString();
+      const data = {
+        attrs: profile.attrs || {},
+        createdAt: profile.createdAt || now,
+        updatedAt: now
+      };
+      localStorage.setItem(this.KEYS.USER_PROFILE, JSON.stringify(data));
+      return true;
+    } catch (e) {
+      console.error('Storage.saveUserProfile error:', e);
+      return false;
+    }
+  },
+
+  /**
+   * 更新用户画像属性（智能合并）
+   * @param {Object} newAttrs - 要合并的属性键值对
+   * @param {boolean} mergeMode - true=合并(默认), false=替换全部
+   */
+  updateUserProfileAttrs(newAttrs, mergeMode = true) {
+    try {
+      const profile = this.getUserProfile();
+      if (mergeMode) {
+        for (const [key, value] of Object.entries(newAttrs)) {
+          if (key in profile.attrs && profile.attrs[key] !== value) {
+            // 同 key 不同值 → 带时间戳保留两者
+            const ts = new Date().toISOString().slice(0, 10);
+            profile.attrs[`${key}(${ts})`] = value;
+          } else {
+            profile.attrs[key] = value;
+          }
+        }
+      } else {
+        profile.attrs = { ...newAttrs };
+      }
+      return this.saveUserProfile(profile);
+    } catch (e) {
+      console.error('Storage.updateUserProfileAttrs error:', e);
+      return false;
+    }
+  },
+
+  /**
+   * 获取用户画像摘要文本（供 LLM System Prompt 用，控制 token 消耗）
+   * @returns {string} 如 "喜欢的食物：日料、火锅；过敏原：海鲜"
+   */
+  getUserProfileSummary() {
+    const profile = this.getUserProfile();
+    const attrs = profile.attrs || {};
+    if (Object.keys(attrs).length === 0) return '暂无画像数据';
+    const parts = [];
+    for (const [key, value] of Object.entries(attrs)) {
+      const val = Array.isArray(value) ? value.join('、') : value;
+      parts.push(`${key}：${val}`);
+    }
+    return parts.join('；');
+  },
+
+  /** 清空用户画像 */
+  clearUserProfile() {
+    localStorage.removeItem(this.KEYS.USER_PROFILE);
   }
 };

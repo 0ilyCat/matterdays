@@ -130,53 +130,116 @@
     <section id="view-agent" class="view">
       <div class="view-inner agent-view">
         <div class="agent-header">
-          <h1 class="view-title">&#129302; 智能日程 Agent</h1>
-          <p class="view-desc">粘贴邮件或消息文本，AI 自动识别时间节点并创建日程</p>
+          <h1 class="view-title">&#129302; 智能助手</h1>
+          <p class="view-desc">日程提取 · 联系人管理 · 社交建议</p>
           <div class="llm-status-indicator llm-status-inactive" id="llm-status-indicator">
             <span class="llm-status-dot inactive"></span>
             <span class="llm-status-text">正则引擎</span>
           </div>
         </div>
 
-        <!-- Input Area -->
-        <div class="card glass-card agent-input-card">
-          <textarea class="agent-textarea" id="agent-input" placeholder="在此粘贴邮件内容、通知消息或任何包含时间信息的文本...&#10;&#10;例如：&#10;感谢你对拼多多集团校园招聘的关注，请在2026-04-21 00:00:00之前确认是否愿意转投新岗位"></textarea>
-          <div class="agent-actions">
-            <button class="btn-neu btn-neu-primary" id="btn-analyze" onclick="Agent.startAnalysis()">
-              <span>&#128269;</span> 开始分析
-            </button>
-            <button class="btn-neu btn-neu-ghost" onclick="Agent.loadExample()">
-              <span>&#128221;</span> 加载示例
-            </button>
-            <button class="btn-neu btn-neu-ghost" onclick="Agent.pasteFromClipboard()">
-              <span>&#128203;</span> 粘贴
-            </button>
+        <!-- 🆕 模式切换 Tabs -->
+        <div class="agent-mode-tabs" id="agent-mode-tabs">
+          <button class="agent-tab-btn active" data-mode="schedule" onclick="Agent.switchMode('schedule')">
+            <span class="tab-icon">&#128197;</span> 日程提取
+          </button>
+          <button class="agent-tab-btn" data-mode="chat" onclick="Agent.switchMode('chat')">
+            <span class="tab-icon">&#128172;</span> AI 对话
+          </button>
+        </div>
+
+        <!-- ========== Schedule Mode（原有功能）========== -->
+        <div class="agent-panel" id="agent-schedule-panel">
+          <!-- Input Area -->
+          <div class="card glass-card agent-input-card">
+            <textarea class="agent-textarea" id="agent-input" placeholder="在此粘贴邮件内容、通知消息或任何包含时间信息的文本...&#10;&#10;例如：&#10;感谢你对拼多多集团校园招聘的关注，请在2026-04-21 00:00:00之前确认是否愿意转投新岗位"></textarea>
+            <div class="agent-actions">
+              <button class="btn-neu btn-neu-primary" id="btn-analyze" onclick="Agent.startAnalysis()">
+                <span>&#128269;</span> 开始分析
+              </button>
+              <button class="btn-neu btn-neu-ghost" onclick="Agent.loadExample()">
+                <span>&#128221;</span> 加载示例
+              </button>
+              <button class="btn-neu btn-neu-ghost" onclick="Agent.pasteFromClipboard()">
+                <span>&#128203;</span> 粘贴
+              </button>
+            </div>
+          </div>
+
+          <!-- Analysis Process -->
+          <div class="card glass-card analysis-card hidden" id="analysis-card">
+            <div class="card-header">
+              <span class="card-icon">&#129504;</span>
+              <h2 class="card-title">分析过程</h2>
+            </div>
+            <div class="analysis-process" id="analysis-process"></div>
+          </div>
+
+          <!-- Parsed Result -->
+          <div class="card glass-card result-card hidden" id="result-card">
+            <div class="card-header">
+              <span class="card-icon">&#9989;</span>
+              <h2 class="card-title">识别结果</h2>
+            </div>
+            <div class="result-content" id="result-content"></div>
+            <div class="result-actions">
+              <button class="btn-neu btn-neu-primary" id="btn-confirm-schedule" onclick="Agent.confirmSchedule()">
+                <span>&#10003;</span> 确认添加日程
+              </button>
+              <button class="btn-neu btn-neu-ghost" onclick="Agent.reset()">
+                <span>&#128260;</span> 重新分析
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- Analysis Process -->
-        <div class="card glass-card analysis-card hidden" id="analysis-card">
-          <div class="card-header">
-            <span class="card-icon">&#129504;</span>
-            <h2 class="card-title">分析过程</h2>
+        <!-- ========== Chat Mode（🆕 多轮对话）========== -->
+        <div class="agent-panel hidden" id="agent-chat-panel">
+          <!-- 消息列表区域 -->
+          <div class="card glass-card chat-messages-card" id="chat-messages-card">
+            <div class="chat-messages" id="chat-messages">
+              <!-- 欢迎消息 + 快捷问题 -->
+              <div class="chat-welcome">
+                <div class="chat-avatar bot">🤖</div>
+                <div class="chat-bubble bot">
+                  <p>你好！我是小温 🌡️，你的智能日程与社交助手。</p>
+                  <p>我可以帮你：</p>
+                  <ul class="chat-capabilities">
+                    <li>📅 从文本中提取并创建日程</li>
+                    <li>👥 查询/记录联系人信息</li>
+                    <li>💡 生成个性化社交建议</li>
+                    <li>🧠 记住重要的人和事</li>
+                  </ul>
+                  <p>试试问问我吧~</p>
+                </div>
+              </div>
+              <!-- 动态消息追加到这里 -->
+            </div>
+            <!-- Typing indicator -->
+            <div class="chat-typing hidden" id="chat-typing">
+              <span class="typing-avatar">🤖</span>
+              <div class="typing-dots"><span></span><span></span><span></span></div>
+            </div>
           </div>
-          <div class="analysis-process" id="analysis-process"></div>
-        </div>
 
-        <!-- Parsed Result -->
-        <div class="card glass-card result-card hidden" id="result-card">
-          <div class="card-header">
-            <span class="card-icon">&#9989;</span>
-            <h2 class="card-title">识别结果</h2>
-          </div>
-          <div class="result-content" id="result-content"></div>
-          <div class="result-actions">
-            <button class="btn-neu btn-neu-primary" id="btn-confirm-schedule" onclick="Agent.confirmSchedule()">
-              <span>&#10003;</span> 确认添加日程
-            </button>
-            <button class="btn-neu btn-neu-ghost" onclick="Agent.reset()">
-              <span>&#128260;</span> 重新分析
-            </button>
+          <!-- 输入区域 -->
+          <div class="chat-input-area">
+            <div class="chat-input-wrap">
+              <textarea class="chat-input" id="chat-input"
+                placeholder="输入消息... (如：小美生日快到了送什么好？)"
+                rows="1"
+                onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); Agent.sendChatMessage();}"
+              ></textarea>
+              <button class="btn-neu btn-neu-primary chat-send-btn" id="btn-chat-send" onclick="Agent.sendChatMessage()">
+                发送
+              </button>
+            </div>
+            <div class="chat-quick-questions" id="chat-quick-questions">
+              <button class="quick-q-btn" onclick="Agent.askQuickQuestion('帮我查一下联系人的信息')">👥 查联系人</button>
+              <button class="quick-q-btn" onclick="Agent.askQuickQuestion('最近有什么生日或纪念日需要准备？')">🎂 近期日子</button>
+              <button class="quick-q-btn" onclick="Agent.askQuickQuestion('我和小美去约会有什么好的建议？')">💝 约会建议</button>
+              <button class="quick-q-btn" onclick="Agent.askQuickQuestion('记住：我超爱吃辣')">🧠 记住喜好</button>
+            </div>
           </div>
         </div>
       </div>
@@ -275,6 +338,23 @@
             <input type="text" id="contacts-search" class="llm-input contacts-search"
               placeholder="搜索联系人..." oninput="ContactManager.onSearch()" />
             <span class="search-icon">&#128269;</span>
+          </div>
+        </div>
+
+        <!-- 🆕 我的档案（UserProfile）入口 -->
+        <div class="card glass-card user-profile-card" id="user-profile-summary">
+          <div class="profile-header">
+            <div class="profile-avatar-large">👤</div>
+            <div class="profile-info">
+              <h3 class="profile-name">我的档案</h3>
+              <p class="profile-desc">AI 会记住你的偏好，让建议更懂你</p>
+            </div>
+            <button class="btn-neu btn-neu-ghost btn-sm" onclick="Agent.openUserProfileEdit()">
+              ✏️ 编辑
+            </button>
+          </div>
+          <div class="profile-tags" id="user-profile-tags">
+            <!-- 动态渲染用户画像标签 -->
           </div>
         </div>
 
@@ -394,6 +474,33 @@
       </div>
       <div class="modal-actions">
         <button class="btn-neu btn-neu-ghost" onclick="ContactManager.closeDetailModal()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🆕 User Profile Edit Modal (我的档案) -->
+  <div class="modal-overlay hidden" id="user-profile-modal">
+    <div class="card glass-card user-profile-modal-content">
+      <div class="modal-header">
+        <span class="modal-icon">👤</span>
+        <h2 class="modal-title">我的档案</h2>
+        <button class="btn-icon modal-close" onclick="Agent.closeUserProfileEdit()">&times;</button>
+      </div>
+      <div class="modal-body" id="user-profile-edit-body">
+        <!-- 动态渲染 -->
+        <p style="color:var(--text-muted);font-size:13px;">记录你的喜好、习惯、过敏信息等，让 AI 的建议更贴合你。</p>
+        <div class="profile-attrs-list" id="profile-attrs-list">
+          <!-- 动态属性行 -->
+        </div>
+        <div class="profile-add-row">
+          <input type="text" id="profile-new-key" class="llm-input attr-input" placeholder="属性名（如：喜欢的食物）" />
+          <input type="text" id="profile-new-value" class="llm-input attr-input" placeholder="属性值（如：日料、火锅）" />
+          <button type="button" class="btn-neu btn-neu-ghost btn-sm" onclick="Agent.addProfileAttr()">添加</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-neu btn-neu-ghost" onclick="Storage.clearUserProfile(); Agent.renderUserProfileSummary(); Agent.closeUserProfileEdit()">清空档案</button>
+        <button class="btn-neu btn-neu-primary" onclick="Agent.saveProfileFromModal()">&#10003; 保存</button>
       </div>
     </div>
   </div>
