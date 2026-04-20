@@ -193,9 +193,9 @@ const LLM = {
       max_tokens: 1024
     };
 
-    // 15秒超时
+    // 60秒超时（大模型推理可能较慢）
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     try {
       const response = await fetch(url, {
@@ -216,7 +216,7 @@ const LLM = {
       }
 
       const data = await response.json();
-      return this.parseToolCall(data);
+      return { parsed: this.parseToolCall(data), raw: data };
 
     } catch (e) {
       clearTimeout(timeoutId);

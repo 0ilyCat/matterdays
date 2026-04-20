@@ -139,16 +139,32 @@ const Agent = {
     await this._addStep(container, `🤖 正在使用 ${this._escapeHtml(engineName)} 分析...`, 300);
 
     // Step 2: 调用 LLM
-    await this._addStep(container, '📡 正在调用大模型 API...', 500);
+    await this._addStep(container, '📡 正在调用大模型 API（最长等待60秒）...', 500);
 
-    let llmResult;
+    let llmResponse;
     try {
-      llmResult = await LLM.analyzeText(text);
+      llmResponse = await LLM.analyzeText(text);
     } catch (e) {
       throw e; // 让上层捕获并降级
     }
 
-    // Step 3: 展示提取结果
+    const llmResult = llmResponse.parsed;
+    const rawChoice = llmResponse.raw?.choices?.[0]?.message;
+
+    // Step 3: 展示原始 tool_call（调试用）
+    if (rawChoice) {
+      const rawJson = JSON.stringify(rawChoice, null, 2);
+      const rawStep = document.createElement('div');
+      rawStep.className = 'step';
+      rawStep.innerHTML = `
+        <div style="margin-bottom:4px;font-size:12px;color:var(--text-muted)">📎 原始 Tool Call 输出：</div>
+        <pre style="background:rgba(0,0,0,0.3);border-radius:8px;padding:10px;font-size:11px;color:var(--text-secondary);white-space:pre-wrap;word-break:break-all;max-height:240px;overflow-y:auto;line-height:1.5">${this._escapeHtml(rawJson)}</pre>
+      `;
+      container.appendChild(rawStep);
+      await Utils.sleep(300);
+    }
+
+    // Step 4: 展示解析结果
     await this._addStep(container, '✅ 大模型返回结果，正在解析...', 300);
 
     // 逐字段展示
@@ -198,7 +214,7 @@ const Agent = {
       );
     }
 
-    // Step 4: 完成
+    // Step 5: 完成
     await this._addStep(container, '🎉 LLM 分析完成！请确认下方识别结果', 300);
 
     // 转换为 Agent result 格式
