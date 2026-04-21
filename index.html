@@ -59,6 +59,22 @@
     </div>
   </nav>
 
+  <!-- AI 智能提醒浮动窗口 -->
+  <div class="ai-insight-float" id="ai-insight-section">
+    <div class="ai-insight-float-header" onclick="Dashboard._toggleInsightFloat()">
+      <span class="ai-insight-float-icon">&#129302;</span>
+      <span class="ai-insight-float-title">AI 提醒</span>
+      <span class="ai-insight-status" id="ai-insight-status"></span>
+      <span class="ai-insight-float-toggle" id="ai-insight-toggle">&#9660;</span>
+    </div>
+    <div class="ai-insight-float-body" id="ai-insight-body">
+      <div class="ai-insight-loading" id="ai-insight-loading">
+        <span class="scan-spinner" style="width:16px;height:16px;border-width:2px"></span>
+        <span>小温正在分析你的日程...</span>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Content -->
   <main class="main-content">
 
@@ -103,21 +119,6 @@
               <span class="legend-item"><span class="legend-dot" style="background:#FF6348"></span>重要</span>
               <span class="legend-item"><span class="legend-dot" style="background:#FECA57"></span>普通</span>
               <span class="legend-item"><span class="legend-dot" style="background:#54A0FF"></span>低优先</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- AI 智能提醒 -->
-        <div class="card glass-card ai-insight-card" id="ai-insight-section">
-          <div class="card-header">
-            <span class="card-icon">&#129302;</span>
-            <h2 class="card-title">AI 智能提醒</h2>
-            <span class="ai-insight-status" id="ai-insight-status"></span>
-          </div>
-          <div class="ai-insight-body" id="ai-insight-body">
-            <div class="ai-insight-loading" id="ai-insight-loading">
-              <span class="scan-spinner" style="width:20px;height:20px;border-width:2px"></span>
-              <span>小温正在分析你的日程...</span>
             </div>
           </div>
         </div>

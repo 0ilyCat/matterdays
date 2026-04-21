@@ -22,6 +22,14 @@ const Dashboard = {
   },
 
   /**
+   * 切换浮动窗口折叠/展开
+   */
+  _toggleInsightFloat() {
+    const el = document.getElementById('ai-insight-section');
+    if (el) el.classList.toggle('collapsed');
+  },
+
+  /**
    * 刷新
    */
   refresh() {
@@ -226,7 +234,7 @@ const Dashboard = {
 
   /**
    * 渲染 AI 智能提醒面板
-   * 每次打开 Dashboard 时自动调用 LLM 分析近期日程和联系人
+   * 优先展示缓存的上次结果，异步加载新内容后在底部显示 loading
    */
   _renderAIInsight() {
     // 清除之前的防抖
@@ -246,18 +254,44 @@ const Dashboard = {
       return;
     }
 
-    // 显示加载状态
-    status.innerHTML = '<span class="status-dot loading"></span>分析中';
-    body.innerHTML = `
-      <div class="ai-insight-loading">
-        <span class="scan-spinner" style="width:20px;height:20px;border-width:2px"></span>
-        <span>小温正在分析你的日程...</span>
-      </div>`;
+    // 优先展示缓存的上次结果
+    const cached = this._getCachedInsight();
+    if (cached) {
+      status.innerHTML = '<span class="status-dot ok"></span>已缓存';
+      const formatted = this._escapeHtml(cached).replace(/\n/g, '<br>');
+      body.innerHTML = `<div class="ai-insight-content"><p>${formatted}</p></div>
+        <div class="ai-insight-updating" id="ai-insight-updating">
+          <span class="scan-spinner" style="width:14px;height:14px;border-width:2px"></span>
+          <span>小温正在思考新的提醒...</span>
+        </div>`;
+    } else {
+      // 首次使用，显示完整加载
+      status.innerHTML = '<span class="status-dot loading"></span>分析中';
+      body.innerHTML = `
+        <div class="ai-insight-loading">
+          <span class="scan-spinner" style="width:20px;height:20px;border-width:2px"></span>
+          <span>小温正在分析你的日程...</span>
+        </div>`;
+    }
 
     // 防抖：避免快速切换时重复调用
     this._aiInsightTimer = setTimeout(() => {
       this._fetchAIInsight();
     }, 500);
+  },
+
+  /** 获取缓存的 AI 提醒内容 */
+  _getCachedInsight() {
+    try {
+      return localStorage.getItem('matterdays_ai_insight') || null;
+    } catch { return null; }
+  },
+
+  /** 缓存 AI 提醒内容 */
+  _cacheInsight(text) {
+    try {
+      localStorage.setItem('matterdays_ai_insight', text);
+    } catch {}
   },
 
   /**
@@ -382,6 +416,7 @@ const Dashboard = {
       }
 
       // 渲染成功
+      this._cacheInsight(reply);
       status.innerHTML = '<span class="status-dot ok"></span>已生成';
       // 简单格式化：换行转 <br>，加粗保留
       const formatted = this._escapeHtml(reply).replace(/\n/g, '<br>');

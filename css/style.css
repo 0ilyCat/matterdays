@@ -2950,20 +2950,95 @@ body[data-ambience-tod="dusk"]::before {
   background: linear-gradient(135deg, rgba(255, 107, 157, 0.06), rgba(232, 160, 191, 0.04));
 }
 
-/* === AI Insight Card (Dashboard) === */
-.ai-insight-card {
-  border-left: 4px solid #54A0FF;
-  background: linear-gradient(135deg, rgba(84, 160, 255, 0.06), rgba(130, 204, 221, 0.04));
-  animation: slideInLeft 0.5s ease;
+/* === AI Insight Float (右上角浮动窗口) === */
+.ai-insight-float {
+  position: fixed;
+  top: 68px;
+  right: 16px;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  z-index: 900;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  animation: aiFloatIn 0.5s ease;
+  overflow: hidden;
+  transition: box-shadow 0.3s ease;
 }
 
+.ai-insight-float:hover {
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
+}
+
+@keyframes aiFloatIn {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ai-insight-float-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  user-select: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.2s ease;
+}
+
+.ai-insight-float-header:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ai-insight-float-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.ai-insight-float-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.ai-insight-float-toggle {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--text-muted);
+  transition: transform 0.3s ease;
+}
+
+.ai-insight-float.collapsed .ai-insight-float-toggle {
+  transform: rotate(-90deg);
+}
+
+.ai-insight-float-body {
+  padding: 12px 14px;
+  max-height: 260px;
+  overflow-y: auto;
+  transition: max-height 0.35s ease, padding 0.35s ease, opacity 0.25s ease;
+}
+
+.ai-insight-float.collapsed .ai-insight-float-body {
+  max-height: 0;
+  padding: 0 14px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+/* AI 提醒状态指示 */
 .ai-insight-status {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-muted);
   display: flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
 }
 
 .ai-insight-status .status-dot {
@@ -2977,28 +3052,28 @@ body[data-ambience-tod="dusk"]::before {
 .ai-insight-status .status-dot.err { background: #FF4757; }
 .ai-insight-status .status-dot.loading { background: #FECA57; animation: pulse 1s infinite; }
 
+/* AI 提醒内容 */
 .ai-insight-body {
-  min-height: 60px;
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 13px;
+  line-height: 1.65;
   color: var(--text-secondary);
 }
 
 .ai-insight-loading {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 16px 0;
+  gap: 8px;
+  padding: 8px 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .ai-insight-content {
-  padding: 4px 0;
+  padding: 2px 0;
 }
 
 .ai-insight-content p {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
 }
 
 .ai-insight-content p:last-child {
@@ -3009,23 +3084,35 @@ body[data-ambience-tod="dusk"]::before {
   color: var(--text-primary);
 }
 
-.ai-insight-error {
-  padding: 12px 0;
+/* 底部更新中指示器 */
+.ai-insight-updating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 2px;
+  margin-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 11px;
+}
+
+.ai-insight-error {
+  padding: 8px 0;
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .ai-insight-retry {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 8px;
-  padding: 4px 12px;
+  margin-top: 6px;
+  padding: 3px 10px;
   background: rgba(255, 255, 255, 0.15);
   border: none;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 11px;
   cursor: pointer;
   transition: all var(--transition-fast);
 }
@@ -3033,6 +3120,19 @@ body[data-ambience-tod="dusk"]::before {
 .ai-insight-retry:hover {
   background: rgba(255, 255, 255, 0.25);
   color: var(--text-primary);
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .ai-insight-float {
+    top: auto;
+    bottom: 80px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
+    border-radius: var(--radius-lg);
+  }
 }
 
 .social-list {
