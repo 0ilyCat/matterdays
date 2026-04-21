@@ -5,11 +5,11 @@
    ============================================ */
 
 const LLM = {
-  // 默认配置
+  // 默认配置（比赛演示用，评委打开即可使用）
   defaultSettings: {
-    baseUrl: '',
-    apiKey: '',
-    model: ''
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    apiKey: 'sk-895f0237dae74971816bf05333c7af76',
+    model: 'qwen-plus'
   },
 
   // 预设配置

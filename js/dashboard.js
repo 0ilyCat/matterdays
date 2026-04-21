@@ -1,9 +1,11 @@
 /* ============================================
    MatterDays - Dashboard
-   仪表盘：紧急提醒、温度概览、统计
+   仪表盘：紧急提醒、AI智能提醒、温度概览、统计
    ============================================ */
 
 const Dashboard = {
+  _aiInsightTimer: null,  // 防抖定时器
+
   /**
    * 初始化
    */
@@ -17,6 +19,7 @@ const Dashboard = {
     this._renderSocialReminders();
     this._renderTempBar();
     this._renderStats();
+    this._renderAIInsight();  // 异步调用 LLM，不阻塞其他渲染
   },
 
   /**
@@ -29,6 +32,7 @@ const Dashboard = {
     this._renderSocialReminders();
     this._renderTempBar();
     this._renderStats();
+    this._renderAIInsight();
   },
 
   /**
@@ -220,6 +224,190 @@ const Dashboard = {
     animateNumber(document.getElementById('stat-completed'), stats.completed);
     animateNumber(document.getElementById('stat-pending'), stats.pending);
     animateNumber(document.getElementById('stat-overdue'), stats.overdue);
+  },
+
+  /**
+   * 渲染 AI 智能提醒面板
+   * 每次打开 Dashboard 时自动调用 LLM 分析近期日程和联系人
+   */
+  _renderAIInsight() {
+    // 清除之前的防抖
+    if (this._aiInsightTimer) {
+      clearTimeout(this._aiInsightTimer);
+      this._aiInsightTimer = null;
+    }
+
+    const body = document.getElementById('ai-insight-body');
+    const status = document.getElementById('ai-insight-status');
+    if (!body || !status) return;
+
+    // 检查 LLM 是否可用
+    if (typeof LLM === 'undefined' || !LLM.isConfigured()) {
+      status.innerHTML = '<span class="status-dot err"></span>未连接';
+      body.innerHTML = '<div class="ai-insight-error">配置 LLM 后可使用智能提醒功能<br><a href="javascript:LLM.openSettings()" style="color:var(--text-secondary);text-decoration:underline">前往设置</a></div>';
+      return;
+    }
+
+    // 显示加载状态
+    status.innerHTML = '<span class="status-dot loading"></span>分析中';
+    body.innerHTML = `
+      <div class="ai-insight-loading">
+        <span class="scan-spinner" style="width:20px;height:20px;border-width:2px"></span>
+        <span>小温正在分析你的日程...</span>
+      </div>`;
+
+    // 防抖：避免快速切换时重复调用
+    this._aiInsightTimer = setTimeout(() => {
+      this._fetchAIInsight();
+    }, 500);
+  },
+
+  /**
+   * 调用 LLM 获取智能提醒
+   */
+  async _fetchAIInsight() {
+    const body = document.getElementById('ai-insight-body');
+    const status = document.getElementById('ai-insight-status');
+
+    try {
+      // 构建上下文数据
+      const schedules = Storage.getSchedules();
+      const contacts = Storage.getContacts();
+      const userProfile = Storage.getUserProfile();
+
+      // 近7天日程（含过期）
+      const now = new Date();
+      const weekAgo = new Date(now.getTime() - 7 * 86400000);
+      const twoWeeksLater = new Date(now.getTime() + 14 * 86400000);
+
+      const recentSchedules = schedules
+        .filter(s => {
+          const d = new Date(s.datetime);
+          return d >= weekAgo && d <= twoWeeksLater;
+        })
+        .sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+
+      // 近期紧急日程（未完成）
+      const upcomingUrgent = schedules
+        .filter(s => {
+          if (s.completed) return false;
+          const d = new Date(s.datetime);
+          return d >= now && d <= twoWeeksLater;
+        })
+        .sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+
+      // 联系人摘要
+      const contactsSummary = contacts.length > 0
+        ? contacts.map(c => {
+            const attrs = c.attrs || {};
+            const keys = Object.keys(attrs);
+            return `${c.name}${keys.length > 0 ? '（' + keys.join('、') + '）' : ''}`;
+          }).join('、')
+        : '暂无联系人';
+
+      // 用户画像
+      const profileAttrs = userProfile.attrs || {};
+      const profileKeys = Object.keys(profileAttrs);
+      const profileSummary = profileKeys.length > 0
+        ? profileKeys.map(k => `${k}：${profileAttrs[k]}`).join('；')
+        : '暂无';
+
+      // 构造发给 LLM 的消息
+      const currentTime = LLM._formatCurrentTime();
+
+      const systemPrompt = `你是 MatterDays 的 AI 助手「小温」。用户刚打开了仪表盘，请根据TA的日程和联系人数据，生成一段简短的智能提醒（3-5句话）。
+
+要求：
+- 语气温暖友好，像一个贴心的朋友
+- 重点提醒即将到来的紧急日程（48小时内）
+- 如果有联系人的生日/纪念日临近，温馨提醒
+- 给出1-2条实用的建议（如准备面试材料、安排时间等）
+- 如果近期日程为空，鼓励TA好好休息或建议添加日程
+- 不要使用 markdown 格式，直接输出纯文本
+- 控制在150字以内
+- 如果没有任何日程和联系人数据，简短问候即可
+
+当前时间：${currentTime}`;
+
+      let userContext = '';
+      if (upcomingUrgent.length > 0) {
+        userContext += `\n\n【近期日程（${upcomingUrgent.length}条）】\n`;
+        upcomingUrgent.slice(0, 8).forEach(s => {
+          const d = new Date(s.datetime);
+          const daysLeft = Math.ceil((d - now) / 86400000);
+          const timeStr = daysLeft === 0 ? '今天' : daysLeft === 1 ? '明天' : `${daysLeft}天后`;
+          userContext += `- ${s.title}（${timeStr}，${s.priority === 'high' ? '高优先' : s.priority === 'medium' ? '中等' : '低优先'}，来源：${s.source || '未知'}）\n`;
+        });
+      }
+
+      if (contacts.length > 0) {
+        userContext += `\n\n【联系人（${contacts.length}位）】\n${contactsSummary}`;
+      }
+
+      if (profileKeys.length > 0) {
+        userContext += `\n\n【我的档案】\n${profileSummary}`;
+      }
+
+      if (!userContext) {
+        userContext = '\n\n（用户暂无日程、联系人和档案数据）';
+      }
+
+      // 调用 LLM（不使用工具，纯文本回复）
+      const settings = LLM.getSettings();
+      const baseUrl = settings.baseUrl.replace(/\/+$/, '');
+      const response = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${settings.apiKey}`
+        },
+        body: JSON.stringify({
+          model: settings.model || 'qwen-plus',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userContext }
+          ],
+          temperature: 0.7,
+          max_tokens: 300
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`API 返回 ${response.status}`);
+      }
+
+      const data = await response.json();
+      const reply = data.choices?.[0]?.message?.content || '';
+
+      if (!reply.trim()) {
+        throw new Error('LLM 返回空内容');
+      }
+
+      // 渲染成功
+      status.innerHTML = '<span class="status-dot ok"></span>已生成';
+      // 简单格式化：换行转 <br>，加粗保留
+      const formatted = this._escapeHtml(reply).replace(/\n/g, '<br>');
+      body.innerHTML = `<div class="ai-insight-content"><p>${formatted}</p></div>`;
+
+    } catch (e) {
+      console.error('[Dashboard AI] Error:', e);
+      status.innerHTML = '<span class="status-dot err"></span>生成失败';
+
+      let errorMsg = '分析时出现问题，请稍后重试';
+      if (e.message.includes('超时') || e.message.includes('abort')) {
+        errorMsg = '请求超时，请检查网络连接';
+      } else if (e.message.includes('401') || e.message.includes('403')) {
+        errorMsg = 'API Key 无效，请在设置中更新';
+      } else if (e.message.includes('429')) {
+        errorMsg = '请求过于频繁，请稍后再试';
+      }
+
+      body.innerHTML = `
+        <div class="ai-insight-error">
+          ${this._escapeHtml(errorMsg)}
+          <br><button class="ai-insight-retry" onclick="Dashboard._renderAIInsight()">🔄 重新生成</button>
+        </div>`;
+    }
   },
 
   _escapeHtml(str) {
