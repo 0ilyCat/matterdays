@@ -72,6 +72,75 @@ const AmbienceRenderer = {
         tod === 'dusk'  ? 'brightness(0.8) saturate(0.8) hue-rotate(-15deg)' :
         tod === 'dawn'  ? 'brightness(1.1) saturate(0.9) hue-rotate(10deg)' : 'none';
     }
+
+    // === Agent Chat 氛围变量注入 ===
+    // 根据 isDark + tod 计算各区域颜色，CSS 直接消费
+    const dark = contrast.isDark;
+    const chatVars = dark ? {
+      // 暗背景方案
+      layout:       'rgba(30, 30, 60, 0.4)',
+      layoutBorder: 'rgba(255, 255, 255, 0.08)',
+      sidebar:      'rgba(20, 20, 50, 0.6)',
+      sidebarBorder:'rgba(255, 255, 255, 0.06)',
+      main:         'rgba(20, 20, 50, 0.3)',
+      mainHeader:   'rgba(20, 20, 50, 0.4)',
+      mainHeaderBorder: 'rgba(255, 255, 255, 0.06)',
+      sectionBg:    'rgba(20, 20, 50, 0.3)',
+      botBubble:    'rgba(40, 40, 80, 0.4)',
+      botBubbleBorder: 'rgba(255, 255, 255, 0.1)',
+      userBubble:   'linear-gradient(135deg, rgba(255,107,157,0.25), rgba(232,160,191,0.18))',
+      userBubbleBorder: 'rgba(255,107,157,0.2)',
+      input:        'rgba(40, 40, 80, 0.3)',
+      inputBorder:  'rgba(255, 255, 255, 0.1)',
+      inputFocus:   'rgba(255,107,157,0.5)',
+      inputFocusShadow: 'rgba(255,107,157,0.12)',
+      sessionHover: 'rgba(255, 107, 157, 0.1)',
+      sessionActive:'rgba(255, 107, 157, 0.15)',
+      sessionActiveBorder: 'rgba(255, 107, 157, 0.2)',
+      typingBg:     'rgba(40, 40, 80, 0.4)',
+      typingBorder: 'rgba(255, 255, 255, 0.1)',
+      titleColor:   '#F0E8F0',
+    } : {
+      // 亮背景方案
+      layout:       'rgba(255, 255, 255, 0.18)',
+      layoutBorder: 'rgba(255, 255, 255, 0.35)',
+      sidebar:      'rgba(255, 255, 255, 0.22)',
+      sidebarBorder:'rgba(255, 255, 255, 0.3)',
+      main:         'rgba(255, 255, 255, 0.08)',
+      mainHeader:   'rgba(255, 255, 255, 0.1)',
+      mainHeaderBorder: 'rgba(255, 255, 255, 0.25)',
+      sectionBg:    'rgba(255, 255, 255, 0.06)',
+      botBubble:    'rgba(255, 255, 255, 0.18)',
+      botBubbleBorder: 'rgba(255, 255, 255, 0.35)',
+      userBubble:   'linear-gradient(135deg, rgba(255,107,157,0.22), rgba(232,160,191,0.14))',
+      userBubbleBorder: 'rgba(255,107,157,0.25)',
+      input:        'rgba(255, 255, 255, 0.12)',
+      inputBorder:  'rgba(255, 255, 255, 0.3)',
+      inputFocus:   'rgba(255,107,157,0.45)',
+      inputFocusShadow: 'rgba(255,107,157,0.08)',
+      sessionHover: 'rgba(255, 107, 157, 0.08)',
+      sessionActive:'rgba(255, 107, 157, 0.14)',
+      sessionActiveBorder: 'rgba(255, 107, 157, 0.25)',
+      typingBg:     'rgba(255, 255, 255, 0.18)',
+      typingBorder: 'rgba(255, 255, 255, 0.35)',
+      titleColor:   'var(--text-primary)',
+    };
+
+    // 黄昏/黎明微调：整体偏暖
+    if (!dark && (tod === 'dusk' || tod === 'dawn')) {
+      chatVars.layout       = 'rgba(255, 240, 230, 0.35)';
+      chatVars.layoutBorder = 'rgba(255, 220, 200, 0.3)';
+      chatVars.sidebar      = 'rgba(255, 245, 240, 0.55)';
+      chatVars.sidebarBorder= 'rgba(255, 200, 180, 0.3)';
+      chatVars.main         = 'rgba(255, 240, 230, 0.15)';
+      chatVars.mainHeader   = 'rgba(255, 240, 230, 0.25)';
+      chatVars.sectionBg    = 'rgba(255, 245, 240, 0.2)';
+    }
+
+    // 注入 CSS 变量
+    for (const [k, v] of Object.entries(chatVars)) {
+      root.style.setProperty(`--chat-${k.replace(/([A-Z])/g, '-$1').toLowerCase()}`, v);
+    }
   },
 
   /**

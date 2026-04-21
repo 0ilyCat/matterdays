@@ -216,8 +216,8 @@ const LLM = {
    - 偏好/习惯 → 初次出现时记录候选偏好，下次确认时强化
 
 ### 记忆工具
-- 用户自己的信息 → `update_user_profile(isPassive:true)`
-- 他人信息 → `memorize_contact_info`（静默调用，不告知用户）
+- 用户自己的信息 → update_user_profile(isPassive:true)
+- 他人信息 → memorize_contact_info（静默调用，不告知用户）
 
 ### 原则
 - **宁可多记，不可漏记**。不确定时就记，降低遗漏风险

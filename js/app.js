@@ -56,7 +56,8 @@ const App = {
     const hash = window.location.hash || '#/';
     let viewName = 'dashboard';
 
-    if (hash.includes('agent')) viewName = 'agent';
+    if (hash.includes('schedule')) viewName = 'schedule';
+    else if (hash.includes('agent')) viewName = 'agent';
     else if (hash.includes('calendar')) viewName = 'calendar';
     else if (hash.includes('mail')) viewName = 'mail';
     else if (hash.includes('contacts')) viewName = 'contacts';
@@ -98,17 +99,21 @@ const App = {
       case 'dashboard':
         Dashboard.init();
         break;
+      case 'schedule':
+        // 日程提取视图：更新 LLM 状态指示器
+        if (typeof LLM !== 'undefined') LLM.updateStatusIndicator();
+        break;
       case 'agent':
-        // 确保 Chat Mode 会话初始化/恢复
-        if (typeof Agent !== 'undefined' && Agent.currentMode === 'chat') {
+        // AI 对话视图：初始化/恢复会话 + 渲染侧边栏
+        if (typeof Agent !== 'undefined') {
           Agent.initChatSession();
+          Agent.renderSessionList();
+          Agent.renderUserProfileSummary();
+          setTimeout(() => document.getElementById('chat-input')?.focus(), 100);
         }
         break;
       case 'calendar':
         Calendar.init();
-        break;
-      case 'mail':
-        Mail.init();
         break;
       case 'contacts':
         ContactManager.init();

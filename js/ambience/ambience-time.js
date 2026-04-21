@@ -173,8 +173,9 @@ AmbienceTime.resolveContrast = function(gradient) {
   for (const c of colors) totalLum += _relativeLuminance(_colorToRGB(c));
   const avgLum = totalLum / Math.max(colors.length, 1);
 
-  // 临界值 0.35 — 低于此为暗背景，需要浅色文字
-  const isDark = avgLum < 0.35;
+  // 临界值 0.42 — 黄昏/黎明的暖橙渐变虽然亮度中等，但低对比度区域多
+  // 提高阈值确保这类场景切换到浅色文字方案
+  const isDark = avgLum < 0.42;
 
   return {
     isDark: !!isDark,

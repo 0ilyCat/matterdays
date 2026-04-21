@@ -28,17 +28,17 @@
         <span class="tab-icon">&#127968;</span>
         <span class="tab-label">仪表盘</span>
       </a>
+      <a href="#/schedule" class="nav-tab" data-view="schedule">
+        <span class="tab-icon">&#128197;</span>
+        <span class="tab-label">日程提取</span>
+      </a>
       <a href="#/agent" class="nav-tab" data-view="agent">
         <span class="tab-icon">&#129302;</span>
-        <span class="tab-label">智能 Agent</span>
+        <span class="tab-label">AI 对话</span>
       </a>
       <a href="#/calendar" class="nav-tab" data-view="calendar">
-        <span class="tab-icon">&#128197;</span>
+        <span class="tab-icon">&#128198;</span>
         <span class="tab-label">日历</span>
-      </a>
-      <a href="#/mail" class="nav-tab" data-view="mail">
-        <span class="tab-icon">&#128231;</span>
-        <span class="tab-label">邮件中心</span>
       </a>
       <a href="#/contacts" class="nav-tab" data-view="contacts">
         <span class="tab-icon">&#10084;&#65039;</span>
@@ -127,93 +127,117 @@
     </section>
 
     <!-- ===== Agent View ===== -->
-    <section id="view-agent" class="view">
-      <div class="view-inner agent-view">
-        <div class="agent-header">
-          <h1 class="view-title">&#129302; 智能助手</h1>
-          <p class="view-desc">日程提取 · 联系人管理 · 社交建议</p>
-          <div class="llm-status-indicator llm-status-inactive" id="llm-status-indicator">
+    <!-- ===== Schedule Extract View（日程提取独立视图）===== -->
+    <section id="view-schedule" class="view">
+      <div class="view-inner schedule-view">
+        <div class="schedule-header">
+          <h1 class="view-title">&#128197; 日程提取</h1>
+          <p class="view-desc">粘贴文本，智能提取时间与事件</p>
+          <div class="llm-status-indicator llm-status-inactive" id="llm-status-indicator-schedule">
             <span class="llm-status-dot inactive"></span>
             <span class="llm-status-text">正则引擎</span>
           </div>
         </div>
 
-        <!-- 🆕 模式切换 Tabs -->
-        <div class="agent-mode-tabs" id="agent-mode-tabs">
-          <button class="agent-tab-btn active" data-mode="schedule" onclick="Agent.switchMode('schedule')">
-            <span class="tab-icon">&#128197;</span> 日程提取
-          </button>
-          <button class="agent-tab-btn" data-mode="chat" onclick="Agent.switchMode('chat')">
-            <span class="tab-icon">&#128172;</span> AI 对话
-          </button>
-        </div>
-
-        <!-- ========== Schedule Mode（原有功能）========== -->
-        <div class="agent-panel" id="agent-schedule-panel">
-          <!-- Input Area -->
-          <div class="card glass-card agent-input-card">
-            <textarea class="agent-textarea" id="agent-input" placeholder="在此粘贴邮件内容、通知消息或任何包含时间信息的文本...&#10;&#10;例如：&#10;感谢你对拼多多集团校园招聘的关注，请在2026-04-21 00:00:00之前确认是否愿意转投新岗位"></textarea>
-            <div class="agent-actions">
-              <button class="btn-neu btn-neu-primary" id="btn-analyze" onclick="Agent.startAnalysis()">
-                <span>&#128269;</span> 开始分析
-              </button>
-              <button class="btn-neu btn-neu-ghost" onclick="Agent.loadExample()">
-                <span>&#128221;</span> 加载示例
-              </button>
-              <button class="btn-neu btn-neu-ghost" onclick="Agent.pasteFromClipboard()">
-                <span>&#128203;</span> 粘贴
-              </button>
-            </div>
-          </div>
-
-          <!-- Analysis Process -->
-          <div class="card glass-card analysis-card hidden" id="analysis-card">
-            <div class="card-header">
-              <span class="card-icon">&#129504;</span>
-              <h2 class="card-title">分析过程</h2>
-            </div>
-            <div class="analysis-process" id="analysis-process"></div>
-          </div>
-
-          <!-- Parsed Result -->
-          <div class="card glass-card result-card hidden" id="result-card">
-            <div class="card-header">
-              <span class="card-icon">&#9989;</span>
-              <h2 class="card-title">识别结果</h2>
-            </div>
-            <div class="result-content" id="result-content"></div>
-            <div class="result-actions">
-              <button class="btn-neu btn-neu-primary" id="btn-confirm-schedule" onclick="Agent.confirmSchedule()">
-                <span>&#10003;</span> 确认添加日程
-              </button>
-              <button class="btn-neu btn-neu-ghost" onclick="Agent.reset()">
-                <span>&#128260;</span> 重新分析
-              </button>
-            </div>
+        <!-- Input Area -->
+        <div class="card glass-card agent-input-card">
+          <textarea class="agent-textarea" id="agent-input" placeholder="在此粘贴邮件内容、通知消息或任何包含时间信息的文本...&#10;&#10;例如：&#10;感谢你对拼多多集团校园招聘的关注，请在2026-04-21 00:00:00之前确认是否愿意转投新岗位"></textarea>
+          <div class="agent-actions">
+            <button class="btn-neu btn-neu-primary" id="btn-analyze" onclick="Agent.startAnalysis()">
+              <span>&#128269;</span> 开始分析
+            </button>
+            <button class="btn-neu btn-neu-ghost" onclick="Agent.loadExample()">
+              <span>&#128221;</span> 加载示例
+            </button>
+            <button class="btn-neu btn-neu-ghost" onclick="Agent.pasteFromClipboard()">
+              <span>&#128203;</span> 粘贴
+            </button>
           </div>
         </div>
 
-        <!-- ========== Chat Mode（🆕 多轮对话）========== -->
-        <div class="agent-panel hidden" id="agent-chat-panel">
-          <!-- 🆕 会话管理工具栏 -->
-          <div class="chat-session-bar" id="chat-session-bar">
+        <!-- Analysis Process -->
+        <div class="card glass-card analysis-card hidden" id="analysis-card">
+          <div class="card-header">
+            <span class="card-icon">&#129504;</span>
+            <h2 class="card-title">分析过程</h2>
+          </div>
+          <div class="analysis-process" id="analysis-process"></div>
+        </div>
+
+        <!-- Parsed Result -->
+        <div class="card glass-card result-card hidden" id="result-card">
+          <div class="card-header">
+            <span class="card-icon">&#9989;</span>
+            <h2 class="card-title">识别结果</h2>
+          </div>
+          <div class="result-content" id="result-content"></div>
+          <div class="result-actions">
+            <button class="btn-neu btn-neu-primary" id="btn-confirm-schedule" onclick="Agent.confirmSchedule()">
+              <span>&#10003;</span> 确认添加日程
+            </button>
+            <button class="btn-neu btn-neu-ghost" onclick="Agent.reset()">
+              <span>&#128260;</span> 重新分析
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== AI Chat View（千问风格：左侧会话列表 + 右侧对话框）===== -->
+    <section id="view-agent" class="view">
+      <div class="chat-layout">
+        <!-- 左侧：会话列表（常驻） -->
+        <aside class="chat-sidebar" id="chat-sidebar">
+          <div class="sidebar-header">
+            <button class="btn-neu btn-neu-primary btn-sm sidebar-new-btn" onclick="Agent.newSession()">
+              ＋ 新对话
+            </button>
+          </div>
+          <div class="sidebar-body" id="session-list-body">
+            <!-- 动态渲染 -->
+          </div>
+          <div class="sidebar-tools">
+            <div class="sidebar-tools-label">快捷工具</div>
+            <button class="sidebar-tool-btn" onclick="Agent.askQuickQuestion('帮我查一下联系人的信息')">
+              <span class="sidebar-tool-icon">👥</span>
+              <span class="sidebar-tool-text">查联系人</span>
+            </button>
+            <button class="sidebar-tool-btn" onclick="Agent.askQuickQuestion('最近有什么生日或纪念日需要准备？')">
+              <span class="sidebar-tool-icon">🎂</span>
+              <span class="sidebar-tool-text">近期日子</span>
+            </button>
+            <button class="sidebar-tool-btn" onclick="Agent.askQuickQuestion('我和小美去约会有什么好的建议？')">
+              <span class="sidebar-tool-icon">💝</span>
+              <span class="sidebar-tool-text">约会建议</span>
+            </button>
+            <button class="sidebar-tool-btn" onclick="Agent.askQuickQuestion('记住：我超爱吃辣')">
+              <span class="sidebar-tool-icon">🧠</span>
+              <span class="sidebar-tool-text">记住喜好</span>
+            </button>
+          </div>
+          <div class="sidebar-footer">
+            <button class="btn-neu btn-neu-ghost btn-sm" onclick="Agent.clearCurrentSession()" title="清空当前对话">
+              &#128465; 清空当前
+            </button>
+          </div>
+        </aside>
+
+        <!-- 右侧：对话框 -->
+        <div class="chat-main">
+          <div class="chat-main-header" id="chat-main-header">
             <span class="chat-session-title" id="chat-session-title">新对话</span>
-            <div class="chat-session-actions">
-              <button class="btn-neu btn-neu-ghost btn-sm" onclick="Agent.newSession()" title="新建对话">
-                &#9998; 新会话
-              </button>
-              <button class="btn-neu btn-neu-ghost btn-sm" onclick="Agent.clearCurrentSession()" title="清空当前对话">
-                &#128465; 清空
-              </button>
+            <div class="llm-status-indicator llm-status-inactive" id="llm-status-indicator-chat">
+              <span class="llm-status-dot inactive"></span>
+              <span class="llm-status-text">正则引擎</span>
             </div>
           </div>
 
           <!-- 消息列表区域 -->
-          <div class="card glass-card chat-messages-card" id="chat-messages-card">
+          <div class="chat-messages-card" id="chat-messages-card">
             <div class="chat-messages" id="chat-messages">
               <!-- 欢迎消息 + 快捷问题 -->
               <div class="chat-welcome">
-                <div class="chat-avatar bot">🤖</div>
+                <div class="chat-avatar bot">🌡️</div>
                 <div class="chat-bubble bot">
                   <p>你好！我是小温 🌡️，你的智能日程与社交助手。</p>
                   <p>我可以帮你：</p>
@@ -230,7 +254,7 @@
             </div>
             <!-- Typing indicator -->
             <div class="chat-typing hidden" id="chat-typing">
-              <span class="typing-avatar">🤖</span>
+              <span class="typing-avatar">🌡️</span>
               <div class="typing-dots"><span></span><span></span><span></span></div>
             </div>
           </div>
@@ -246,12 +270,6 @@
               <button class="btn-neu btn-neu-primary chat-send-btn" id="btn-chat-send" onclick="Agent.sendChatMessage()">
                 发送
               </button>
-            </div>
-            <div class="chat-quick-questions" id="chat-quick-questions">
-              <button class="quick-q-btn" onclick="Agent.askQuickQuestion('帮我查一下联系人的信息')">👥 查联系人</button>
-              <button class="quick-q-btn" onclick="Agent.askQuickQuestion('最近有什么生日或纪念日需要准备？')">🎂 近期日子</button>
-              <button class="quick-q-btn" onclick="Agent.askQuickQuestion('我和小美去约会有什么好的建议？')">💝 约会建议</button>
-              <button class="quick-q-btn" onclick="Agent.askQuickQuestion('记住：我超爱吃辣')">🧠 记住喜好</button>
             </div>
           </div>
         </div>
@@ -519,24 +537,35 @@
   </div>
 
   <!-- Scripts (dependency order) -->
+  <!-- 基础层 -->
   <script src="js/utils.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/schedule.js"></script>
   <script src="js/reminder.js"></script>
   <script src="js/llm.js"></script>
-  <script src="js/agent.js"></script>
+  <!-- Agent 模块 (核心 + Chat + Sessions + Tools + Profile) -->
+  <script src="js/agent/agent.js"></script>
+  <script src="js/agent/agent-chat.js"></script>
+  <script src="js/agent/agent-sessions.js"></script>
+  <script src="js/agent/agent-tools.js"></script>
+  <script src="js/agent/agent-profile.js"></script>
+  <!-- 视图层 -->
   <script src="js/calendar.js"></script>
   <script src="js/dashboard.js"></script>
   <script src="js/mail.js"></script>
-  <script src="js/contacts.js"></script>
-  <!-- Ambience Engine (sub-modules → compositor) -->
-  <script src="js/ambience-data.js"></script>
-  <script src="js/ambience-weather.js"></script>
-  <script src="js/ambience-time.js"></script>
-  <script src="js/ambience-particles.js"></script>
-  <script src="js/ambience-renderer.js"></script>
-  <script src="js/ambience-city.js"></script>
-  <script src="js/ambience.js"></script>
+  <!-- Contacts 模块 (核心 + Editor + Engines) -->
+  <script src="js/contacts/contacts.js"></script>
+  <script src="js/contacts/contacts-editor.js"></script>
+  <script src="js/contacts/contacts-engines.js"></script>
+  <!-- Ambience 引擎 (子模块 → 组合器) -->
+  <script src="js/ambience/ambience-data.js"></script>
+  <script src="js/ambience/ambience-weather.js"></script>
+  <script src="js/ambience/ambience-time.js"></script>
+  <script src="js/ambience/ambience-particles.js"></script>
+  <script src="js/ambience/ambience-renderer.js"></script>
+  <script src="js/ambience/ambience-city.js"></script>
+  <script src="js/ambience/ambience.js"></script>
+  <!-- 应用入口 -->
   <script src="js/app.js"></script>
 </body>
 </html>
