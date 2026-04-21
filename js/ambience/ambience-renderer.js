@@ -96,7 +96,7 @@ const AmbienceRenderer = {
       sessionActive:'rgba(255, 107, 157, 0.15)',
       sessionActiveBorder: 'rgba(255, 107, 157, 0.2)',
       typingBg:     'rgba(40, 40, 80, 0.4)',
-      typingBorder: rgba(255, 255, 255, 0.1)',
+      typingBorder: 'rgba(255, 255, 255, 0.1)',
       titleColor:   '#F0E8F0',
     } : {
       // 亮背景方案

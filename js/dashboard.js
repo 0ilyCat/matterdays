@@ -16,7 +16,6 @@ const Dashboard = {
       Ambience._renderAmbienceCard();
     }
     this._renderUrgent();
-    this._renderSocialReminders();
     this._renderTempBar();
     this._renderStats();
     this._renderAIInsight();  // 异步调用 LLM，不阻塞其他渲染
@@ -29,7 +28,6 @@ const Dashboard = {
     // 重新计算温度
     ScheduleManager.recalcTemperatures();
     this._renderUrgent();
-    this._renderSocialReminders();
     this._renderTempBar();
     this._renderStats();
     this._renderAIInsight();
