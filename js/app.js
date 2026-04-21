@@ -115,6 +115,9 @@ const App = {
       case 'calendar':
         Calendar.init();
         break;
+      case 'mail':
+        if (typeof Mail !== 'undefined') Mail.init();
+        break;
       case 'contacts':
         ContactManager.init();
         break;
