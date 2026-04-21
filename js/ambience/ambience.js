@@ -48,7 +48,7 @@ const Ambience = {
     this._currentData = data;
     const type = AmbienceData.wmoMap[data.weatherCode] || 'clear';
     const baseTheme = AmbienceData.themes[type] || AmbienceData.themes.clear;
-    const tod = AmbienceTime.getTimeOfDay();
+    const tod = AmbienceTime.getTimeOfDay(AmbienceWeather._timezone);
     AmbienceTime.currentTOD = tod;
 
     // 应用时段修正
@@ -106,6 +106,30 @@ const Ambience = {
     if (!AmbienceWeather.location) return Promise.resolve();
     return AmbienceWeather.fetchByCoords(AmbienceWeather.location.lat, AmbienceWeather.location.lon)
       .then(d => this._onNewWeather(d));
+  },
+
+  /* --- 手动时段切换 --- */
+  setManualTOD(tod) {
+    AmbienceTime.setManualOverride(tod);
+  },
+  clearManualTOD() {
+    AmbienceTime.clearManualOverride();
+  },
+  get isManualOverride() {
+    return !!AmbienceTime.manualOverride;
+  },
+
+  /* --- 背景图片开关 --- */
+  enableBgImages() {
+    try { localStorage.setItem('matterdays_bg_images', '1'); } catch {}
+    if (this._currentTheme) this._onTimeChange(AmbienceTime.currentTOD);
+  },
+  disableBgImages() {
+    try { localStorage.removeItem('matterdays_bg_images'); } catch {}
+    if (this._currentTheme) this._onTimeChange(AmbienceTime.currentTOD);
+  },
+  get bgImagesEnabled() {
+    try { return localStorage.getItem('matterdays_bg_images') === '1'; } catch { return false; }
   },
 
   /* 向后兼容 */

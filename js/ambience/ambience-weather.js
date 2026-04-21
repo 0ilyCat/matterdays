@@ -18,6 +18,8 @@ const AmbienceWeather = {
     const resp = await fetch(url);
     if (!resp.ok) throw new Error(`天气API错误: ${resp.status}`);
     const json = await resp.json();
+    // 缓存时区信息用于本地时间计算
+    this._timezone = json.timezone || null;
     return {
       temperature: Math.round(json.current.temperature_2m),
       weatherCode: json.current.weather_code

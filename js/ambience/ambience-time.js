@@ -8,13 +8,30 @@ const AmbienceTime = {
   _currentTOD: null,
   _timeCheckTimer: null,
   _onTimeChange: null,
+  _manualOverride: null,  // 手动覆盖的时段: 'dawn'|'day'|'dusk'|'night'|null
 
   /* --- 基础检测 --- */
-  getTimeOfDay() {
-    const h = new Date().getHours();
-    if (h >= 5 && h < 7) return 'dawn';
-    if (h >= 7 && h < 17) return 'day';
-    if (h >= 17 && h < 19) return 'dusk';
+  /**
+   * 获取当前时段
+   * @param {string} [timezone] - IANA 时区字符串（如 'Asia/Shanghai'），不传则用浏览器本地时间
+   */
+  getTimeOfDay(timezone) {
+    // 手动覆盖优先
+    if (this._manualOverride) return this._manualOverride;
+
+    let hours;
+    if (timezone) {
+      try {
+        hours = parseInt(new Date().toLocaleString('en-US', { timeZone: timezone, hour: 'numeric', hour12: false }));
+      } catch {
+        hours = new Date().getHours();
+      }
+    } else {
+      hours = new Date().getHours();
+    }
+    if (hours >= 5 && hours < 7) return 'dawn';
+    if (hours >= 7 && hours < 17) return 'day';
+    if (hours >= 17 && hours < 19) return 'dusk';
     return 'night';
   },
 
@@ -29,6 +46,23 @@ const AmbienceTime = {
   getTimeInfo(tod) {
     return AmbienceData.timeOfDayInfo[tod || this.currentTOD];
   },
+
+  /* --- 手动覆盖 --- */
+  setManualOverride(tod) {
+    this._manualOverride = tod;
+    const newTOD = this.getTimeOfDay();
+    this._currentTOD = newTOD;
+    if (this._onTimeChange) this._onTimeChange(newTOD);
+  },
+
+  clearManualOverride() {
+    this._manualOverride = null;
+    const newTOD = this.getTimeOfDay();
+    this._currentTOD = newTOD;
+    if (this._onTimeChange) this._onTimeChange(newTOD);
+  },
+
+  get manualOverride() { return this._manualOverride; },
 
   /* --- 核心修正器：时段参数叠加到天气主题 --- */
   applyModifier(baseTheme, weatherType, tod) {

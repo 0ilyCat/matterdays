@@ -40,10 +40,8 @@ const AmbienceRenderer = {
     root.style.setProperty('--ambience-contrast', mod.contrast);
     root.style.setProperty('--ambience-blob-opacity', mod.blobOpacity);
 
-    // body 背景
-    let bg = theme.gradient;
-    if (mod.tintLayer && tod !== 'day') bg += ', ' + mod.tintLayer;
-    body.style.background = bg;
+    // body 背景 — 支持背景图片
+    this._applyBackground(body, theme, tod, weatherType, mod);
     body.style.transition = 'background 2s ease';
 
     // data 属性供 CSS 选择器使用（保留用于特殊样式覆盖）
@@ -98,7 +96,7 @@ const AmbienceRenderer = {
       sessionActive:'rgba(255, 107, 157, 0.15)',
       sessionActiveBorder: 'rgba(255, 107, 157, 0.2)',
       typingBg:     'rgba(40, 40, 80, 0.4)',
-      typingBorder: 'rgba(255, 255, 255, 0.1)',
+      typingBorder: rgba(255, 255, 255, 0.1)',
       titleColor:   '#F0E8F0',
     } : {
       // 亮背景方案
@@ -144,6 +142,55 @@ const AmbienceRenderer = {
   },
 
   /**
+   * 应用背景：支持背景图片 + CSS渐变降级
+   */
+  _applyBackground(body, theme, tod, weatherType, mod) {
+    const useImages = Ambience.bgImagesEnabled;
+    const bgImage = useImages ? AmbienceData.getBgImage(weatherType, tod) : null;
+
+    if (bgImage) {
+      // 背景图片模式：图片 + 渐变叠加（保证文字可读性）
+      let overlay = '';
+      if (mod.tintLayer && tod !== 'day') overlay = `, ${mod.tintLayer}`;
+      body.style.backgroundImage = `url('${bgImage}')`;
+      body.style.backgroundSize = 'cover';
+      body.style.backgroundPosition = 'center';
+      body.style.backgroundColor = 'rgba(0,0,0,0)';
+
+      // 叠加层 div（如果不存在则创建）
+      let overlayEl = document.getElementById('ambience-bg-overlay');
+      if (!overlayEl) {
+        overlayEl = document.createElement('div');
+        overlayEl.id = 'ambience-bg-overlay';
+        overlayEl.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;';
+        document.body.insertBefore(overlayEl, document.body.firstChild);
+      }
+      // 根据时段调整叠加层颜色
+      const overlayColors = {
+        day: 'rgba(255,255,255,0.25)',
+        dawn: 'rgba(255,180,140,0.30)',
+        dusk: 'rgba(255,100,50,0.30)',
+        night: 'rgba(10,10,30,0.45)'
+      };
+      overlayEl.style.background = `${theme.gradient}${overlay}`;
+      overlayEl.style.opacity = tod === 'day' ? '0.3' : tod === 'night' ? '0.7' : '0.5';
+      overlayEl.style.mixBlendMode = tod === 'day' ? 'soft-light' : 'multiply';
+    } else {
+      // 纯渐变模式（原始行为）
+      let bg = theme.gradient;
+      if (mod.tintLayer && tod !== 'day') bg += ', ' + mod.tintLayer;
+      body.style.background = bg;
+      body.style.backgroundImage = '';
+      body.style.backgroundSize = '';
+      body.style.backgroundPosition = '';
+
+      // 移除叠加层
+      const overlayEl = document.getElementById('ambience-bg-overlay');
+      if (overlayEl) overlayEl.remove();
+    }
+  },
+
+  /**
    * 渲染 Dashboard 氛围卡片（精简结构，减少容器层级）
    */
   renderCard(theme, data, location, tod) {
@@ -154,6 +201,15 @@ const AmbienceRenderer = {
     const city = location?.name ?? '未知';
     const info = AmbienceTime.getTimeInfo(tod);
     const borderColor = { dawn:'#FECA57', day:'#54A0FF', dusk:'#FF6348', night:'#6666AA' }[tod] ?? '#54A0FF';
+    const isManual = Ambience.isManualOverride;
+    const bgOn = Ambience.bgImagesEnabled;
+
+    // 时段切换按钮
+    const todBtns = ['dawn','day','dusk','night'].map(t => {
+      const i = AmbienceData.timeOfDayInfo[t];
+      const active = AmbienceTime.currentTOD === t ? ' active' : '';
+      return `<button class="tod-switch-btn${active}" onclick="Ambience.setManualTOD('${t}')" title="${i.label}">${i.icon}</button>`;
+    }).join('');
 
     // 扁平结构：一行内左右分布，无多余嵌套
     el.className = 'card glass-card weather-card'; // reset class
@@ -165,7 +221,21 @@ const AmbienceRenderer = {
       <span class="weather-city">📍 ${escHtml(city)}</span>
       <button class="city-change-btn" onclick="Ambience.openCitySelector()" title="切换城市">✏️</button>
       <span class="tod-badge" data-tod="${tod}" title="${info?.label??''}">${info?.icon??''} ${info?.label??''}</span>
+      <span class="weather-actions-row">
+        <button class="tod-auto-btn${isManual ? '' : ' active'}" onclick="Ambience.clearManualTOD()" title="自动时段">🔄</button>
+        <button class="bg-img-btn${bgOn ? ' active' : ''}" onclick="Ambience.${bgOn ? 'disableBgImages' : 'enableBgImages'}()" title="${bgOn ? '关闭背景图' : '开启背景图'}">🖼️</button>
+      </span>
     `;
+
+    // 时段切换行（第二行）
+    let switchRow = el.querySelector('.tod-switch-row');
+    if (!switchRow) {
+      switchRow = document.createElement('div');
+      switchRow.className = 'tod-switch-row';
+      el.appendChild(switchRow);
+    }
+    switchRow.innerHTML = todBtns;
+
     el.classList.remove('hidden');
   },
 

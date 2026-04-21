@@ -21,6 +21,61 @@ const AmbienceData = {
     95: 'thunderstorm', 96: 'thunderstorm_hail', 99: 'thunderstorm_hail'
   },
 
+  /* 背景图片映射：weatherType × timeOfDay → Unsplash URL
+   * 使用精选的 Unsplash 照片，按天气+时段组合
+   * 格式化：?w=1920&h=1080&fit=crop&auto=format&q=80
+   */
+  bgImages: {
+    // 白天
+    'clear.day':           'https://images.unsplash.com/photo-1729398685767-40e4b27a9e4a?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'mainly_clear.day':    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'partly_cloudy.day':   'https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'overcast.day':        'https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'foggy.day':           'https://images.unsplash.com/photo-1485236715568-ddc5ee6ca227?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'rain.day':            'https://images.unsplash.com/photo-1515266591878-f93e32bc5937?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'rain_heavy.day':      'https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'snow.day':            'https://images.unsplash.com/photo-1491002052546-bf38f186af56?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'snow_heavy.day':      'https://images.unsplash.com/photo-1520769945061-0a448c463865?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'thunderstorm.day':    'https://images.unsplash.com/photo-1605722616402-775e2efa4e99?w=1920&h=1080&fit=crop&auto=format&q=80',
+    // 黄昏
+    'clear.dusk':          'https://images.unsplash.com/photo-1495616811223-4d98c6e9c869?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'mainly_clear.dusk':   'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'partly_cloudy.dusk':  'https://images.unsplash.com/photo-1507400492013-162706c8c05e?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'overcast.dusk':       'https://images.unsplash.com/photo-1513001900722-370f803f498d?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'rain.dusk':           'https://images.unsplash.com/photo-1551030173-122aabc4489c?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'snow.dusk':           'https://images.unsplash.com/photo-1478064374018-dee4fd4da4be?w=1920&h=1080&fit=crop&auto=format&q=80',
+    // 黎明
+    'clear.dawn':          'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'mainly_clear.dawn':   'https://images.unsplash.com/photo-1507400492013-162706c8c05e?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'partly_cloudy.dawn':  'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1920&h=1080&fit=crop&auto=format&q=80',
+    // 夜间
+    'clear.night':         'https://images.unsplash.com/photo-1475274047050-1d0c55b0033b?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'mainly_clear.night':  'https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'partly_cloudy.night': 'https://images.unsplash.com/photo-1507400492013-162706c8c05e?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'overcast.night':      'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'rain.night':          'https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'rain_heavy.night':    'https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'snow.night':          'https://images.unsplash.com/photo-1477601263568-180e2c6d046e?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'snow_heavy.night':    'https://images.unsplash.com/photo-1486006920555-c77dcf18193c?w=1920&h=1080&fit=crop&auto=format&q=80',
+    'thunderstorm.night':  'https://images.unsplash.com/photo-1605722616402-775e2efa4e99?w=1920&h=1080&fit=crop&auto=format&q=80',
+  },
+
+  /** 获取背景图片 URL（支持精确匹配和降级匹配） */
+  getBgImage(weatherType, tod) {
+    // 精确匹配
+    if (this.bgImages[`${weatherType}.${tod}`]) {
+      return this.bgImages[`${weatherType}.${tod}`];
+    }
+    // 降级：只按时段
+    const todImages = {
+      day: 'https://images.unsplash.com/photo-1729398685767-40e4b27a9e4a?w=1920&h=1080&fit=crop&auto=format&q=80',
+      dusk: 'https://images.unsplash.com/photo-1495616811223-4d98c6e9c869?w=1920&h=1080&fit=crop&auto=format&q=80',
+      dawn: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1920&h=1080&fit=crop&auto=format&q=80',
+      night: 'https://images.unsplash.com/photo-1475274047050-1d0c55b0033b?w=1920&h=1080&fit=crop&auto=format&q=80'
+    };
+    return todImages[tod] || null;
+  },
+
   /* 时段元信息 */
   timeOfDayInfo: {
     dawn:  { icon: '🌅', label: '黎明', hours: [5, 7] },
