@@ -77,16 +77,25 @@ const AmbienceWeather = {
 
   /**
    * 反向地理编码：经纬度 → 城市名
+   * 使用 BigDataCloud 免费 API（无需 key，对中文城市名支持好）
+   * @param {number} lat
+   * @param {number} lon
+   * @returns {Promise<string>} 城市名
    */
   async _reverseGeocode(lat, lon) {
-    const url = `${this.GEO_BASE}?name=${lat},${lon}&count=1&language=zh`;
+    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=zh`;
     const resp = await fetch(url);
-    if (!resp.ok) throw new Error(`反向地理编码失败`);
+    if (!resp.ok) throw new Error(`反向地理编码失败: ${resp.status}`);
     const json = await resp.json();
-    if (!json.results?.length) throw new Error('无结果');
-    const r = json.results[0];
-    // 优先显示城市名，加上省份前缀
-    return r.name + (r.admin1 ? `, ${r.admin1}` : '') + (r.country && r.country !== '中国' ? ` ${r.country}` : '');
+    // 优先取 city，其次取 locality，最后取 principalSubdivision
+    const city = json.city || json.locality || json.principalSubdivision;
+    if (!city) throw new Error('无城市结果');
+    // 如果省份信息存在且与城市名不同，拼接省份
+    const province = json.principalSubdivision;
+    if (province && province !== city) {
+      return `${city}, ${province}`;
+    }
+    return city;
   },
 
   /* --- 缓存 --- */

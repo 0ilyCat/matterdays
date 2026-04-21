@@ -69,6 +69,13 @@ const App = {
    */
   switchView(viewName) {
     if (this.currentView === viewName) return;
+
+    // 离开旧视图时做清理
+    const prevView = this.currentView;
+    if (prevView === 'agent' && typeof Agent !== 'undefined') {
+      Agent._resetChatProcessing(); // 防切换后 typing 残留导致无法发消息
+    }
+
     this.currentView = viewName;
 
     // 更新导航高亮
@@ -92,7 +99,10 @@ const App = {
         Dashboard.init();
         break;
       case 'agent':
-        // Agent is interactive, no auto-refresh needed
+        // 确保 Chat Mode 会话初始化/恢复
+        if (typeof Agent !== 'undefined' && Agent.currentMode === 'chat') {
+          Agent.initChatSession();
+        }
         break;
       case 'calendar':
         Calendar.init();
@@ -123,15 +133,20 @@ const App = {
 
   /**
    * 清空所有数据（带防抖）
+   * 包含：日程、联系人、用户画像、设置、过滤器、天气位置、LLM设置
    */
   clearAllData() {
     // 防抖：如果正在清除则忽略
     if (this._isClearingAll) return;
     this._isClearingAll = true;
 
-    if (confirm('确定要清空所有日程数据吗？此操作不可恢复。')) {
-      ScheduleManager.clearAll();
+    if (confirm('确定要清空所有数据吗？\n包含日程、联系人、用户画像、LLM设置等，此操作不可恢复。')) {
+      // 清除所有 Storage key
+      Object.values(Storage.KEYS).forEach(key => {
+        try { localStorage.removeItem(key); } catch (e) { console.warn('清除失败:', key, e); }
+      });
       Reminder.showToast('🗑️ 所有数据已清空', 'info');
+      // 刷新视图
       this.refreshAll();
     }
 

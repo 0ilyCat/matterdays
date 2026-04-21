@@ -195,6 +195,19 @@
 
         <!-- ========== Chat Mode（🆕 多轮对话）========== -->
         <div class="agent-panel hidden" id="agent-chat-panel">
+          <!-- 🆕 会话管理工具栏 -->
+          <div class="chat-session-bar" id="chat-session-bar">
+            <span class="chat-session-title" id="chat-session-title">新对话</span>
+            <div class="chat-session-actions">
+              <button class="btn-neu btn-neu-ghost btn-sm" onclick="Agent.newSession()" title="新建对话">
+                &#9998; 新会话
+              </button>
+              <button class="btn-neu btn-neu-ghost btn-sm" onclick="Agent.clearCurrentSession()" title="清空当前对话">
+                &#128465; 清空
+              </button>
+            </div>
+          </div>
+
           <!-- 消息列表区域 -->
           <div class="card glass-card chat-messages-card" id="chat-messages-card">
             <div class="chat-messages" id="chat-messages">

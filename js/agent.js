@@ -12,6 +12,7 @@ const Agent = {
   currentMode: 'schedule',       // 'schedule' | 'chat'
   chatHistory: [],               // 对话历史 [{role, content}]
   isChatProcessing: false,        // Chat 防重复提交
+  currentSessionId: null,         // 🆕 当前会话 ID
 
   // 示例文本（Schedule Mode 用）
   exampleTexts: [
@@ -68,11 +69,163 @@ const Agent = {
     document.getElementById('agent-chat-panel').classList.toggle('hidden', mode !== 'chat');
 
     if (mode === 'chat') {
-      // 进入 Chat Mode 时渲染用户档案摘要
+      // 进入 Chat Mode 时初始化/恢复会话
+      this.initChatSession();
+      // 渲染用户档案摘要
       this.renderUserProfileSummary();
       // 聚焦输入框
       setTimeout(() => document.getElementById('chat-input')?.focus(), 100);
     }
+  },
+
+  /* ========================================
+     🆕 Chat Session 会话管理
+     ======================================== */
+
+  /**
+   * 进入 Agent 视图时调用：初始化/恢复当前会话
+   * 读取 localStorage 中的最新会话，加载历史消息到 UI
+   */
+  initChatSession() {
+    // 重置处理状态，防止切走后卡死
+    this._resetChatProcessing();
+
+    // 读取最近一次会话
+    const sessions = Storage.getChatSessions();
+    if (sessions.length > 0) {
+      this.currentSessionId = sessions[0].id;
+      this.chatHistory = sessions[0].messages || [];
+    } else {
+      // 无历史会话，生成新会话
+      this._newChatSession();
+    }
+
+    this._renderChatMessages();
+    this._updateSessionTitleUI();
+  },
+
+  /**
+   * 内部：创建新会话（内存 + localStorage）
+   */
+  _newChatSession() {
+    this.currentSessionId = Storage.createChatSessionId();
+    this.chatHistory = [];
+    this._saveCurrentSession('新对话');
+    this._updateSessionTitleUI();
+  },
+
+  /**
+   * 启动新会话（公开方法，供按钮调用）
+   */
+  newSession() {
+    this._newChatSession();
+    this._renderChatMessages();
+    this._updateSessionTitleUI();
+    Reminder.showToast('✨ 已开启新对话', 'info');
+  },
+
+  /**
+   * 清空当前会话历史（不删除会话本身）
+   */
+  clearCurrentSession() {
+    if (!this.currentSessionId) return;
+    this.chatHistory = [];
+    this._saveCurrentSession('新对话');
+    this._renderChatMessages();
+    Reminder.showToast('🗑️ 当前对话已清空', 'info');
+  },
+
+  /**
+   * 保存当前会话到 localStorage
+   * @param {string} titleHint - 会话标题提示（默认取首条用户消息）
+   */
+  _saveCurrentSession(titleHint) {
+    if (!this.currentSessionId) return;
+
+    // 自动生成标题：取第一条用户消息的前20字
+    let title = titleHint;
+    if (!title || title === '新对话') {
+      const firstUserMsg = this.chatHistory.find(m => m.role === 'user');
+      title = firstUserMsg
+        ? firstUserMsg.content.substring(0, 20) + (firstUserMsg.content.length > 20 ? '…' : '')
+        : '新对话';
+    }
+
+    Storage.saveChatSession({
+      id: this.currentSessionId,
+      title,
+      updatedAt: new Date().toISOString(),
+      messages: this.chatHistory
+    });
+  },
+
+  /**
+   * 渲染聊天消息列表（从内存恢复 UI）
+   */
+  _renderChatMessages() {
+    const container = document.getElementById('chat-messages');
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    if (this.chatHistory.length === 0) {
+      // 显示欢迎消息
+      container.innerHTML = `
+        <div class="chat-welcome">
+          <div class="chat-avatar bot">🤖</div>
+          <div class="chat-bubble bot">
+            <p>你好！我是小温 🌡️，你的智能日程与社交助手。</p>
+            <p>我可以帮你：</p>
+            <ul class="chat-capabilities">
+              <li>📅 从文本中提取并创建日程</li>
+              <li>👥 查询/记录联系人信息</li>
+              <li>💡 生成个性化社交建议</li>
+              <li>🧠 记住重要的人和事</li>
+            </ul>
+            <p>试试问问我吧~</p>
+          </div>
+        </div>`;
+    } else {
+      // 恢复历史消息
+      for (const msg of this.chatHistory) {
+        if (msg.role === 'user') {
+          const div = document.createElement('div');
+          div.className = 'chat-message user-msg';
+          div.innerHTML = `<div class="chat-bubble user">${this._escapeHtml(msg.content)}</div>`;
+          container.appendChild(div);
+        } else if (msg.role === 'assistant' && msg.content) {
+          const div = document.createElement('div');
+          div.className = 'chat-message bot-msg';
+          div.innerHTML = `
+            <div class="chat-avatar bot">🤖</div>
+            <div class="chat-bubble bot">${this._formatBotMessage(msg.content)}</div>`;
+          container.appendChild(div);
+        }
+        // 跳过 tool 角色消息（不出现在 UI）
+      }
+    }
+
+    this._scrollChatBottom();
+  },
+
+  /**
+   * 更新会话标题 UI
+   */
+  _updateSessionTitleUI() {
+    const titleEl = document.getElementById('chat-session-title');
+    if (!titleEl) return;
+
+    const sessions = Storage.getChatSessions();
+    const current = sessions.find(s => s.id === this.currentSessionId);
+    titleEl.textContent = current?.title || '新对话';
+  },
+
+  /**
+   * 强制重置处理状态（切换页面时调用，防止卡死）
+   */
+  _resetChatProcessing() {
+    this.isChatProcessing = false;
+    this._showTyping(false);
   },
 
   /* ========================================
@@ -416,8 +569,9 @@ const Agent = {
     this._appendUserMessage(message);
     inputEl.value = '';
 
-    // 追加到历史
+    // 追加到历史并持久化
     this.chatHistory.push({ role: 'user', content: message });
+    this._saveCurrentSession();
 
     // 处理消息（含工具调用循环）
     await this._processChatTurn(message);
@@ -463,6 +617,7 @@ const Agent = {
           }))
         };
         this.chatHistory.push(assistantMsg);
+        this._saveCurrentSession();
 
         // 逐个执行工具并收集结果
         for (const tc of response.toolCalls) {
@@ -476,6 +631,7 @@ const Agent = {
             tool_call_id: tc.id,
             content: JSON.stringify(toolResult)
           });
+          this._saveCurrentSession();
         }
 
         // 继续对话
@@ -491,6 +647,7 @@ const Agent = {
         this._appendBotMessage(response.textReply);
         // 追加到历史
         this.chatHistory.push({ role: 'assistant', content: response.textReply });
+        this._saveCurrentSession();
       } else if (loopCount >= MAX_LOOPS) {
         this._appendBotMessage('（已达到最大处理轮次）');
       } else {
@@ -562,7 +719,6 @@ const Agent = {
         source: args.source || 'AI 对话创建',
         description: args.description || ''
       });
-      return { success: true, action: 'created_schedule', scheduleId: schedule.id, title: args.title };
 
       // 自动刷新相关视图
       setTimeout(() => {
@@ -570,10 +726,14 @@ const Agent = {
         if (typeof Calendar !== 'undefined') Calendar.refresh();
       }, 100);
 
+      return { success: true, action: 'created_schedule', scheduleId: schedule.id, title: args.title };
+
     } catch (e) {
       return { success: false, error: e.message };
     }
   },
+
+
 
   _tcQueryContacts(args) {
     const results = Storage.searchContacts(args.query || '');
@@ -755,7 +915,7 @@ const Agent = {
     if (!LLM.isConfigured()) return;
 
     try {
-      // 检测是否涉及人物或自身关键词（更宽松的触发条件）
+      // 检测是否涉及人物或自身关键词
       const memoryKeywords = /喜欢|爱(好|吃|看|玩|听)|讨厌|过敏|害怕|生日|认识|在一起|交往|恋爱|约会|纪念|订婚|结婚|关系|朋友|同学|家人|爸妈|哥哥|姐姐|弟弟|妹妹|男女|朋友|同事|老板|老师|职业|工作|公司|学校|地址|身高|体重|星座|性格|擅长|拿手|常吃|常用|爱好|兴趣|备注|注意|重要|禁忌|不能|不要|TA|他|她|小美|小明|女朋友|男朋友|老婆|老公|对象|闺蜜|基友|我(超|超爱|好|也)|预算|过敏|不能吃|不吃|怕|讨厌/;
 
       if (!memoryKeywords.test(userMessage)) return;

@@ -334,43 +334,43 @@ const Utils = {
    * 属性键分类 - 根据 key 名称推断属性类型
    * 用于 UI 分组展示和引擎识别
    * @param {string} key - 属性名
-   * @returns {Object} { type, label, color }
+   * @returns {Object} { type, label, color, icon }
    */
   classifyAttrKey(key) {
-    if (!key) return { type: 'GENERIC', label: '📌 其他', color: '#90A4AE' };
+    if (!key) return { type: 'GENERIC', label: '📌 其他', color: '#90A4AE', icon: '📌' };
 
     const k = key.toLowerCase();
 
     // 🎂 生日类
     if (/birthday|出生|生辰|诞/.test(k))
-      return { type: 'BIRTHDAY', label: '🎂 生日', color: '#FF6B9D' };
+      return { type: 'BIRTHDAY', label: '🎂 生日', color: '#FF6B9D', icon: '🎂' };
 
     // 💕 关系起始类（用于计算纪念日天数）
     if (/认识|在一起|交往|恋爱|开始|startDate|开始恋|确立|表白|第一次见|初遇|相遇/.test(k))
-      return { type: 'RELATION_START', label: '💕 关系起始', color: '#E8A0BF' };
+      return { type: 'RELATION_START', label: '💕 关系起始', color: '#E8A0BF', icon: '💕' };
 
     // 📅 纪念日类
     if (/纪念|约会|订婚|结婚|周年|婚礼|领证|求婚|蜜月|anniversary/.test(k))
-      return { type: 'ANNIVERSARY', label: '📅 纪念日', color: '#C44569' };
+      return { type: 'ANNIVERSARY', label: '📅 纪念日', color: '#C44569', icon: '📅' };
 
     // 💝 偏好喜好类
     if (/喜欢|爱好|偏爱|favorite|love|兴趣|擅长|拿手|常吃|常用|爱看/.test(k))
-      return { type: 'PREFERENCE', label: '💝 偏好喜好', color: '#7BD38F' };
+      return { type: 'PREFERENCE', label: '💝 偏好喜好', color: '#7BD38F', icon: '💝' };
 
     // ℹ️ 基本信息类
     if (/职业|公司|学校|地址|电话|手机|邮箱|微信|qq|性别|年龄|星座|生肖|血型|身高|体重|家乡|籍贯|学历|专业/.test(k))
-      return { type: 'INFO', label: '📋 基本信息', color: '#64B5F6' };
+      return { type: 'INFO', label: '📋 基本信息', color: '#64B5F6', icon: '📋' };
 
-  // ⚠️ 重要提醒/备注类
+    // ⚠️ 重要提醒/备注类
     if (/过敏|注意|重要|备注|note|提醒|禁忌|不要|不能|害怕|恐惧|讨厌|恨/.test(k))
-      return { type: 'NOTE', label: '📝 备注笔记', color: '#FFB74D' };
+      return { type: 'NOTE', label: '📝 备注笔记', color: '#FFB74D', icon: '📝' };
 
     // 🔢 数字/计数类（可能隐含日期含义）
     if (/第.*天|天数|次数|编号|届/.test(k))
-      return { type: 'COUNTER', label: '🔢 计数', color: '#BA68C8' };
+      return { type: 'COUNTER', label: '🔢 计数', color: '#BA68C8', icon: '🔢' };
 
     // 兜底：检查值是否为日期格式（在调用处处理）
-    return { type: 'GENERIC', label: '📌 其他', color: '#90A4AE' };
+    return { type: 'GENERIC', label: '📌 其他', color: '#90A4AE', icon: '📌' };
   },
 
   /**

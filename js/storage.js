@@ -11,7 +11,8 @@ const Storage = {
     LLM_SETTINGS: 'matterdays_llm_settings',
     WEATHER_LOCATION: 'matterdays_weather_location',
     CONTACTS: 'matterdays_contacts',
-    USER_PROFILE: 'matterdays_user_profile'   // 🆕 用户自身画像
+    USER_PROFILE: 'matterdays_user_profile',   // 🆕 用户自身画像
+    CHAT_SESSIONS: 'matterdays_chat_sessions'  // 🆕 Chat 会话历史
   },
 
   /**
@@ -394,5 +395,66 @@ const Storage = {
   /** 清空用户画像 */
   clearUserProfile() {
     localStorage.removeItem(this.KEYS.USER_PROFILE);
+  },
+
+  /* ========================================
+     🆕 Chat Session 持久化方法
+     ======================================== */
+
+  /**
+   * 获取所有会话列表
+   * @returns {Array} [{id, title, updatedAt, messages:[{role,content}]}]
+   */
+  getChatSessions() {
+    try {
+      const data = localStorage.getItem(this.KEYS.CHAT_SESSIONS);
+      return data ? JSON.parse(data) : [];
+    } catch (e) {
+      console.error('Storage.getChatSessions error:', e);
+      return [];
+    }
+  },
+
+  /**
+   * 保存所有会话列表
+   */
+  _saveChatSessions(sessions) {
+    try {
+      localStorage.setItem(this.KEYS.CHAT_SESSIONS, JSON.stringify(sessions));
+      return true;
+    } catch (e) {
+      console.error('Storage._saveChatSessions error:', e);
+      return false;
+    }
+  },
+
+  /**
+   * 保存单个会话（覆盖更新）
+   * @param {Object} session - {id, title, updatedAt, messages}
+   */
+  saveChatSession(session) {
+    const sessions = this.getChatSessions();
+    const index = sessions.findIndex(s => s.id === session.id);
+    if (index !== -1) {
+      sessions[index] = session;
+    } else {
+      sessions.unshift(session); // 新会话插入最前
+    }
+    return this._saveChatSessions(sessions);
+  },
+
+  /**
+   * 删除单个会话
+   */
+  deleteChatSession(sessionId) {
+    const sessions = this.getChatSessions().filter(s => s.id !== sessionId);
+    return this._saveChatSessions(sessions);
+  },
+
+  /**
+   * 生成新会话 ID
+   */
+  createChatSessionId() {
+    return 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
   }
 };
