@@ -3504,6 +3504,118 @@ body[data-ambience-tod="dusk"]::before {
   transition: background 2s ease, border-color 2s ease;
 }
 
+/* 流式输出光标 */
+.stream-cursor {
+  display: inline;
+  animation: blink 0.8s step-end infinite;
+  color: var(--text-secondary);
+  font-weight: 100;
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* ===== Markdown 渲染样式 ===== */
+.chat-bubble.bot .md-p { margin: 0 0 6px; }
+.chat-bubble.bot .md-p:last-child { margin-bottom: 0; }
+
+.chat-bubble.bot .md-h2 {
+  font-size: 1.15em;
+  font-weight: 700;
+  margin: 10px 0 4px;
+  color: var(--text-primary);
+  border-bottom: 1px solid rgba(255,255,255,0.15);
+  padding-bottom: 4px;
+}
+.chat-bubble.bot .md-h3 {
+  font-size: 1.05em;
+  font-weight: 600;
+  margin: 8px 0 4px;
+  color: var(--text-primary);
+}
+.chat-bubble.bot .md-h4 {
+  font-size: 0.95em;
+  font-weight: 600;
+  margin: 6px 0 3px;
+  color: var(--text-primary);
+}
+
+.chat-bubble.bot .md-blockquote {
+  border-left: 3px solid var(--temp-warm, #FFB347);
+  padding: 4px 10px;
+  margin: 6px 0;
+  background: rgba(255,255,255,0.08);
+  border-radius: 0 8px 8px 0;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.chat-bubble.bot .md-ul, .chat-bubble.bot .md-ol {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+.chat-bubble.bot .md-li {
+  margin: 2px 0;
+  line-height: 1.5;
+}
+
+.chat-bubble.bot .md-code-block {
+  background: rgba(0,0,0,0.35);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 6px 0;
+  overflow-x: auto;
+  position: relative;
+}
+.chat-bubble.bot .md-code-block pre {
+  margin: 0;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary, #ccc);
+}
+.chat-bubble.bot .md-code-lang {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  font-size: 10px;
+  color: rgba(255,255,255,0.3);
+  text-transform: uppercase;
+}
+.chat-bubble.bot .md-inline-code {
+  background: rgba(0,0,0,0.25);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-size: 0.9em;
+  color: #FFD700;
+}
+
+.chat-bubble.bot .md-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.chat-bubble.bot .md-td {
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 4px 8px;
+  text-align: left;
+}
+.chat-bubble.bot .md-tr:first-child .md-td {
+  font-weight: 600;
+  background: rgba(255,255,255,0.08);
+}
+
+.chat-bubble.bot .md-link {
+  color: #87CEEB;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+}
+
+.chat-bubble.bot strong { font-weight: 700; }
+.chat-bubble.bot em { font-style: italic; }
+
 /* Typing Indicator */
 .chat-typing {
   display: flex;

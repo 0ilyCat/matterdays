@@ -436,6 +436,132 @@ const LLM = {
     }
   },
 
+  /**
+   * ★ 流式 API 调用方法
+   * @param {Object} options - {messages, tools, temperature, maxTokens}
+   * @param {Function} onChunk - 收到文本 chunk 时的回调 (text: string) => void
+   * @param {Function} onToolCalls - 收到完整 tool_calls 时的回调 (toolCalls: Array) => void
+   * @returns {Promise<{toolCalls: Array, textReply: string}>}
+   */
+  async _callAPIStream(options, onChunk, onToolCalls) {
+    const settings = this.getSettings();
+    if (!settings.baseUrl || !settings.apiKey) throw new Error('LLM 未配置');
+
+    let baseUrl = settings.baseUrl.replace(/\/+$/, '');
+    const url = `${baseUrl}/chat/completions`;
+
+    const body = {
+      model: settings.model || 'qwen-plus',
+      messages: options.messages,
+      tools: options.tools || [],
+      temperature: options.temperature ?? 0.3,
+      max_tokens: options.maxTokens || 2048,
+      stream: true
+    };
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 120000); // 流式超时更长
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${settings.apiKey}`
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errorText = await response.text().catch(() => '');
+        throw new Error(`API 返回 ${response.status}: ${errorText.substring(0, 200)}`);
+      }
+
+      // SSE 流式读取
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let fullText = '';
+      let buffer = '';
+      // 用于收集流式 tool_calls
+      let toolCallsMap = {}; // index -> {id, name, arguments}
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop(); // 最后一个可能不完整，保留
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed || !trimmed.startsWith('data: ')) continue;
+
+          const data = trimmed.slice(6);
+          if (data === '[DONE]') continue;
+
+          try {
+            const parsed = JSON.parse(data);
+            const delta = parsed.choices?.[0]?.delta;
+            if (!delta) continue;
+
+            // 文本增量
+            if (delta.content) {
+              fullText += delta.content;
+              if (onChunk) onChunk(fullText);
+            }
+
+            // tool_calls 增量（流式 tool_calls 是分块到达的）
+            if (delta.tool_calls) {
+              for (const tc of delta.tool_calls) {
+                const idx = tc.index;
+                if (!toolCallsMap[idx]) {
+                  toolCallsMap[idx] = { id: tc.id || '', name: '', arguments: '' };
+                }
+                if (tc.id) toolCallsMap[idx].id = tc.id;
+                if (tc.function?.name) toolCallsMap[idx].name += tc.function.name;
+                if (tc.function?.arguments) toolCallsMap[idx].arguments += tc.function.arguments;
+              }
+            }
+          } catch (e) {
+            // 忽略解析错误的行
+          }
+        }
+      }
+
+      // 解析流式 tool_calls
+      const toolCalls = [];
+      for (const idx of Object.keys(toolCallsMap).sort((a, b) => a - b)) {
+        const tc = toolCallsMap[idx];
+        if (tc.name && tc.arguments) {
+          try {
+            toolCalls.push({
+              id: tc.id,
+              name: tc.name,
+              args: JSON.parse(tc.arguments)
+            });
+          } catch (e) {
+            console.warn('[LLM] 流式 tool_call 参数解析失败:', tc.name, tc.arguments);
+          }
+        }
+      }
+
+      if (toolCalls.length > 0 && onToolCalls) {
+        onToolCalls(toolCalls);
+      }
+
+      return { toolCalls, textReply: fullText };
+
+    } catch (e) {
+      clearTimeout(timeoutId);
+      if (e.name === 'AbortError') throw new Error('请求超时（120秒），请检查网络');
+      throw e;
+    }
+  },
+
   // ============================================
   //  Schedule Mode API（向后兼容）
   // ============================================
@@ -494,6 +620,46 @@ const LLM = {
     });
 
     return this._parseChatResponse(raw);
+  },
+
+  /**
+   * ★ Chat Mode 流式聊天方法
+   * 与 chat() 功能一致，但通过 SSE 流式输出文本
+   *
+   * @param {string} message - 用户消息
+   * @param {Array} conversationHistory - 历史消息
+   * @param {Object} context - {contactsSummary, userProfileSummary}
+   * @param {Function} onText - 收到文本增量时的回调 (fullText: string) => void
+   * @param {Function} onToolCalls - 收到完整 tool_calls 时的回调 (toolCalls: Array) => void
+   * @returns {Promise<{toolCalls: Array, textReply: string}>}
+   */
+  async chatStream(message, conversationHistory = [], context = {}, onText, onToolCalls) {
+    return this._callAPIStream(
+      {
+        messages: this.buildChatMessages(message, conversationHistory, context),
+        tools: this._allChatTools,
+        temperature: 0.4,
+        maxTokens: 2048
+      },
+      onText,
+      onToolCalls
+    );
+  },
+
+  /**
+   * ★ 继续多轮对话（流式版本）
+   */
+  async chatContinueStream(messages, context = {}, onText, onToolCalls) {
+    return this._callAPIStream(
+      {
+        messages: messages,
+        tools: this._allChatTools,
+        temperature: 0.4,
+        maxTokens: 2048
+      },
+      onText,
+      onToolCalls
+    );
   },
 
   /**

@@ -143,7 +143,7 @@ Agent.askQuickQuestion = function(question) {
 };
 
 /**
- * 核心：处理一轮对话（含多轮工具调用循环）
+ * 核心：处理一轮对话（含多轮工具调用循环）— 流式版本
  */
 Agent._processChatTurn = async function(userMessage) {
   this.isChatProcessing = true;
@@ -153,14 +153,38 @@ Agent._processChatTurn = async function(userMessage) {
     // 构建上下文
     const context = this._buildChatContext();
 
-    // 第一轮调用 LLM
-    let response = await LLM.chat(userMessage, this.chatHistory, context);
+    // 第一轮流式调用 LLM
+    let bubble = null;
+    let pendingToolCalls = null;
+    let response = await LLM.chatStream(
+      userMessage, this.chatHistory, context,
+      // onText: 流式文本回调
+      (fullText) => {
+        this._showTyping(false);
+        if (!bubble) bubble = this._createStreamedBubble();
+        this._updateStreamedBubble(bubble, fullText, false);
+      },
+      // onToolCalls: 工具调用完成回调
+      (toolCalls) => { pendingToolCalls = toolCalls; }
+    );
+
+    // 如果流式返回了 tool_calls，优先使用（流式 tool_calls 在最后才完整）
+    if (pendingToolCalls && pendingToolCalls.length > 0) {
+      response.toolCalls = pendingToolCalls;
+      response.textReply = response.textReply || '';
+    }
+
     let loopCount = 0;
-    const MAX_LOOPS = 5; // 防止无限循环
+    const MAX_LOOPS = 5;
 
     // 工具调用循环
     while (response.toolCalls && response.toolCalls.length > 0 && loopCount < MAX_LOOPS) {
       this._showTyping(false);
+      // 如果有正在流式显示的文本气泡，标记完成
+      if (bubble) {
+        this._updateStreamedBubble(bubble, response.textReply || '', true);
+        bubble = null;
+      }
 
       // 将 assistant 的工具调用消息追加到历史
       const assistantMsg = {
@@ -182,7 +206,6 @@ Agent._processChatTurn = async function(userMessage) {
 
         const toolResult = await this._dispatchToolCall(tc.name, tc.args);
 
-        // 将工具结果追加到历史
         this.chatHistory.push({
           role: 'tool',
           tool_call_id: tc.id,
@@ -191,9 +214,22 @@ Agent._processChatTurn = async function(userMessage) {
         this._saveCurrentSession();
       }
 
-      // 继续对话
+      // 继续流式对话
       this._showTyping(true);
-      response = await LLM.chatContinue(this.chatHistory, context);
+      pendingToolCalls = null;
+      response = await LLM.chatContinueStream(
+        this.chatHistory, context,
+        (fullText) => {
+          this._showTyping(false);
+          if (!bubble) bubble = this._createStreamedBubble();
+          this._updateStreamedBubble(bubble, fullText, false);
+        },
+        (toolCalls) => { pendingToolCalls = toolCalls; }
+      );
+
+      if (pendingToolCalls && pendingToolCalls.length > 0) {
+        response.toolCalls = pendingToolCalls;
+      }
       loopCount++;
     }
 
@@ -201,14 +237,29 @@ Agent._processChatTurn = async function(userMessage) {
 
     // 最终文本回复
     if (response.textReply) {
-      this._appendBotMessage(response.textReply);
-      // 追加到历史
+      if (bubble) {
+        // 流式气泡存在，标记完成
+        this._updateStreamedBubble(bubble, response.textReply, true);
+      } else {
+        // 非流式（不应发生，但做兜底）
+        this._appendBotMessage(response.textReply);
+      }
       this.chatHistory.push({ role: 'assistant', content: response.textReply });
       this._saveCurrentSession();
     } else if (loopCount >= MAX_LOOPS) {
-      this._appendBotMessage('（已达到最大处理轮次）');
+      if (bubble) {
+        this._updateStreamedBubble(bubble, '（已达到最大处理轮次）', true);
+      } else {
+        this._appendBotMessage('（已达到最大处理轮次）');
+      }
     } else {
-      this._appendBotMessage('抱歉，我没有生成有效回复。');
+      if (!response.textReply && !response.toolCalls) {
+        if (bubble) {
+          this._updateStreamedBubble(bubble, '抱歉，我没有生成有效回复。', true);
+        } else {
+          this._appendBotMessage('抱歉，我没有生成有效回复。');
+        }
+      }
     }
 
     // ★ Chat Mode 被动记忆双轨钩子
@@ -280,7 +331,7 @@ Agent._renderChatMessages = function() {
         div.className = 'chat-message bot-msg';
         div.innerHTML = `
           <div class="chat-avatar bot">🌡️</div>
-          <div class="chat-bubble bot">${this._formatBotMessage(msg.content)}</div>`;
+          <div class="chat-bubble bot">${this._renderMarkdown(msg.content)}</div>`;
         container.appendChild(div);
       }
       // 跳过 tool 角色消息（不出现在 UI）
@@ -323,22 +374,112 @@ Agent._appendBotMessage = function(text) {
   div.className = 'chat-message bot-msg';
   div.innerHTML = `
     <div class="chat-avatar bot">🌡️</div>
-    <div class="chat-bubble bot">${this._formatBotMessage(text)}</div>
+    <div class="chat-bubble bot">${this._renderMarkdown(text)}</div>
   `;
   container.appendChild(div);
   this._scrollChatBottom();
 };
 
-/** 简单格式化 Bot 回复中的 markdown-like 语法 */
-Agent._formatBotMessage = function(text) {
-  // 转义 HTML 后再处理特定标记
+/**
+ * ★ 创建一个空的 bot 消息气泡（流式输出用）
+ * 返回气泡元素，后续通过 updateStreamedMessage 更新内容
+ * @returns {HTMLElement} bubble 元素
+ */
+Agent._createStreamedBubble = function() {
+  const container = document.getElementById('chat-messages');
+  const welcomeEl = container.querySelector('.chat-welcome');
+  if (welcomeEl) welcomeEl.remove();
+
+  const div = document.createElement('div');
+  div.className = 'chat-message bot-msg';
+  div.innerHTML = `
+    <div class="chat-avatar bot">🌡️</div>
+    <div class="chat-bubble bot"><span class="stream-cursor">▍</span></div>
+  `;
+  container.appendChild(div);
+  this._scrollChatBottom();
+
+  return div.querySelector('.chat-bubble.bot');
+};
+
+/**
+ * ★ 更新流式消息气泡内容
+ * @param {HTMLElement} bubble - _createStreamedBubble 返回的元素
+ * @param {string} text - 当前累积的完整文本
+ * @param {boolean} isDone - 是否流式结束
+ */
+Agent._updateStreamedBubble = function(bubble, text, isDone) {
+  if (!bubble) return;
+  bubble.innerHTML = this._renderMarkdown(text) + (isDone ? '' : '<span class="stream-cursor">▍</span>');
+  this._scrollChatBottom();
+};
+
+/**
+ * ★ 轻量级 Markdown 渲染器
+ * 支持：标题、粗体、斜体、代码块、行内代码、列表、链接、表格、引用块
+ */
+Agent._renderMarkdown = function(text) {
+  // 先转义 HTML 特殊字符
   let html = this._escapeHtml(text);
-  // **bold**
+
+  // 代码块（必须在其他处理之前，避免内部被转义）
+  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, function(match, lang, code) {
+    const langLabel = lang ? `<span class="md-code-lang">${lang}</span>` : '';
+    return `<div class="md-code-block">${langLabel}<pre><code>${code.trim()}</code></pre></div>`;
+  });
+
+  // 行内代码
+  html = html.replace(/`([^`]+)`/g, '<code class="md-inline-code">$1</code>');
+
+  // 标题 (### → h3, ## → h2, # → h1)
+  html = html.replace(/^### (.+)$/gm, '<h4 class="md-h4">$1</h4>');
+  html = html.replace(/^## (.+)$/gm, '<h3 class="md-h3">$1</h3>');
+  html = html.replace(/^# (.+)$/gm, '<h2 class="md-h2">$1</h2>');
+
+  // 引用块
+  html = html.replace(/^&gt; (.+)$/gm, '<blockquote class="md-blockquote">$1</blockquote>');
+
+  // 粗体 + 斜体
+  html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
   html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  // 换行 → <br/> 或 <p>
+  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+  // 无序列表（连续的列表项）
+  html = html.replace(/^[-*] (.+)$/gm, '<li class="md-li">$1</li>');
+  // 包裹连续的 li 为 ul
+  html = html.replace(/((?:<li class="md-li">.*?<\/li>\n?)+)/g, '<ul class="md-ul">$1</ul>');
+
+  // 有序列表
+  html = html.replace(/^\d+\. (.+)$/gm, '<li class="md-li ol-li">$1</li>');
+
+  // 表格（简单支持）
+  html = html.replace(/^\|(.+)\|$/gm, function(match, content) {
+    const cells = content.split('|').map(c => c.trim());
+    // 跳过分隔行
+    if (cells.every(c => /^[-:]+$/.test(c))) return '';
+    const tag = 'td';
+    const cellHtml = cells.map(c => `<${tag} class="md-td">${c}</${tag}>`).join('');
+    return `<tr class="md-tr">${cellHtml}</tr>`;
+  });
+  // 包裹连续的 tr 为 table
+  html = html.replace(/((?:<tr class="md-tr">.*?<\/tr>\n?)+)/g, '<table class="md-table">$1</table>');
+
+  // 链接
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" class="md-link">$1</a>');
+
+  // 换行（代码块和块级元素内已有换行，其余单换行→空格，双换行→段落分隔）
+  html = html.replace(/\n\n/g, '</p><p class="md-p">');
   html = html.replace(/\n/g, '<br>');
-  // 列表项
-  html = html.replace(/^[-•]\s+(.+)$/gm, '• $1');
+
+  // 清理首尾
+  html = '<p class="md-p">' + html + '</p>';
+  html = html.replace(/<p class="md-p"><\/p>/g, '');
+  // 清理块级元素前后的空 p
+  html = html.replace(/<p class="md-p">( <\/p>)?(<div|<ul|<ol|<table|<blockquote|<h[2-4])/g, '$2');
+  html = html.replace(/(<\/div>|<\/ul>|<\/ol>|<\/table>|<\/blockquote>|<\/h[2-4]>)(<\/p>)?/g, '$1');
+  // 清理块级元素前的 <br>
+  html = html.replace(/<br>(<div|<ul|<ol|<table|<blockquote|<h[2-4]|<li)/g, '$1');
+
   return html;
 };
 
