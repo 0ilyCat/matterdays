@@ -9,12 +9,12 @@ const LLM = {
   defaultSettings: {
     baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     apiKey: 'sk-895f0237dae74971816bf05333c7af76',
-    model: 'qwen-plus'
+    model: 'glm-5.1'
   },
 
   // 预设配置
   presets: [
-    { name: 'Qwen (阿里云)', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', icon: '🟢' },
+    { name: 'Qwen (阿里云)', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'glm-5.1', icon: '🟢' },
     { name: 'SiliconFlow', baseUrl: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-7B-Instruct', icon: '🔵' },
     { name: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', icon: '🟣' },
     { name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'qwen/qwen-2.5-7b-instruct:free', icon: '🟠' },
@@ -403,7 +403,7 @@ const LLM = {
     const url = `${baseUrl}/chat/completions`;
 
     const body = {
-      model: settings.model || 'qwen-plus',
+      model: settings.model || 'glm-5.1',
       messages: options.messages,
       tools: options.tools || [],
       temperature: options.temperature ?? 0.3,
@@ -455,7 +455,7 @@ const LLM = {
     const url = `${baseUrl}/chat/completions`;
 
     const body = {
-      model: settings.model || 'qwen-plus',
+      model: settings.model || 'glm-5.1',
       messages: options.messages,
       tools: options.tools || [],
       temperature: options.temperature ?? 0.3,
@@ -856,7 +856,7 @@ const LLM = {
     if (!baseUrl) { Reminder.showToast('⚠️ 请填写 Base URL', 'warning'); return; }
     if (!apiKey) { Reminder.showToast('⚠️ 请填写 API Key', 'warning'); return; }
 
-    this.saveSettings({ baseUrl, apiKey, model: model || 'qwen-plus' });
+    this.saveSettings({ baseUrl, apiKey, model: model || 'glm-5.1' });
     this.closeSettings();
     this.updateStatusIndicator();
     Reminder.showToast('✅ LLM 配置已保存', 'success');
@@ -876,7 +876,7 @@ const LLM = {
     btn.disabled = true;
     btn.innerHTML = '<span class="scan-spinner" style="width:14px;height:14px;border-width:2px"></span> 测试中...';
 
-    this.saveSettings({ baseUrl, apiKey, model: model || 'qwen-plus' });
+    this.saveSettings({ baseUrl, apiKey, model: model || 'glm-5.1' });
     const result = await this.testConnection();
 
     btn.disabled = false;
@@ -898,7 +898,7 @@ const LLM = {
     let baseUrl = settings.baseUrl.replace(/\/+$/, '');
     const url = `${baseUrl}/chat/completions`;
     const body = {
-      model: settings.model || 'qwen-plus',
+      model: settings.model || 'glm-5.1',
       messages: [{ role: "user", content: "你好，请回复'连接成功'" }],
       max_tokens: 20, temperature: 0
     };

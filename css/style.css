@@ -191,7 +191,7 @@ a:hover {
 /* navbar 内所有文字加 text-shadow，防止跟背景同色时消失 */
 .navbar .nav-brand,
 .navbar .nav-tab {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  text-shadow: none;
 }
 
 /* 黄昏/黎明：navbar 增加不透明底色，避免跟暖色背景融为一体 */
@@ -238,7 +238,7 @@ body[data-ambience-tod="night"] .navbar {
 body[data-ambience-tod="dusk"] .nav-brand,
 body[data-ambience-tod="dawn"] .nav-brand {
   color: #4A3728;
-  text-shadow: 0 1px 2px rgba(255, 240, 220, 0.5);
+  text-shadow: none;
 }
 
 /* 暖色背景：品牌渐变用更鲜明的暖色调 */
@@ -588,14 +588,16 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
 }
 
 .welcome-title {
-  font-size: 34px;
+  font-family: var(--font-brand);
+  font-size: 36px;
   font-weight: var(--font-weight-bold);
   margin-bottom: var(--space-xs);
-  background: linear-gradient(135deg, var(--temp-important), var(--temp-normal));
+  background: linear-gradient(135deg, #FF6B9D 0%, #FECA57 50%, #54A0FF 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  letter-spacing: -0.3px;
+  text-shadow: none;
+  letter-spacing: 0.5px;
   line-height: 1.3;
 }
 
@@ -1067,6 +1069,9 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   transition: all var(--transition-fast);
   position: relative;
   overflow: hidden;
+  /* 背景图模式下保证不透明 */
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .calendar-day:hover {
@@ -2278,6 +2283,7 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   padding: var(--space-md) var(--space-lg);
   margin-bottom: var(--space-lg);
   border-left: 4px solid var(--temp-low);
+  border-top: none;
   overflow: hidden;
   position: relative;
   transition: border-color 1.5s ease, background 0.3s ease;
@@ -2441,7 +2447,6 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   gap: 6px;
   padding-top: 8px;
   margin-top: 8px;
-  border-top: 1px solid var(--glass-border);
   flex-wrap: wrap;
 }
 
@@ -2644,10 +2649,11 @@ body[data-ambience-tod="dusk"] .blob-3 {
   background: radial-gradient(circle, #E0A090 0%, transparent 70%) !important;
 }
 body[data-ambience-tod="dusk"] .welcome-title {
-  /* 放弃 background-clip:text，改用实色 + text-shadow，确保不跟橙色背景融为一体 */
-  -webkit-text-fill-color: unset;
-  color: #FFF8EE !important;
-  text-shadow: 0 2px 12px rgba(180, 80, 20, 0.5), 0 0 30px rgba(255, 120, 40, 0.25);
+  background: linear-gradient(135deg, #FFECD2 0%, #FCB69F 50%, #FF9A9E 100%) !important;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
 }
 
 /* 黄昏/黎明：welcome 区域日期文字加深，防止跟暖背景同色 */
@@ -2710,17 +2716,15 @@ body[data-ambience-tod] .nav-tab {
   border-color: var(--ambience-card-border) !important;
 }
 
-/* === 全局文字可读性增强：自适应 text-shadow ===
-   亮背景用深色阴影，暗背景用亮色光晕
-   确保任何天气×时段组合下文字都有足够对比度 */
+/* === 全局文字：移除 text-shadow，保持干净 === */
 
 /* 标题级文字 */
 .view-title,
 .card-title,
 .welcome-title,
 .stat-number {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  transition: text-shadow 2s ease, color 2s ease;
+  text-shadow: none;
+  transition: color 2s ease;
 }
 
 /* 正文文字 */
@@ -2730,16 +2734,16 @@ body[data-ambience-tod] .nav-tab {
 .weather-desc,
 .weather-temp,
 .weather-city {
-  text-shadow: 0 0.5px 2px rgba(0, 0, 0, 0.04);
-  transition: text-shadow 2s ease, color 2s ease;
+  text-shadow: none;
+  transition: color 2s ease;
 }
 
-/* 暗背景模式：亮色光晕增强可读性 */
+/* 暗背景模式：无需阴影 */
 body[data-ambience-dark] .view-title,
 body[data-ambience-dark] .card-title,
 body[data-ambience-dark] .welcome-title,
 body[data-ambience-dark] .stat-number {
-  text-shadow: 0 0 8px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+  text-shadow: none;
 }
 
 body[data-ambience-dark] .view-desc,
@@ -2748,15 +2752,15 @@ body[data-ambience-dark] .urgent-item-title,
 body[data-ambience-dark] .weather-desc,
 body[data-ambience-dark] .weather-temp,
 body[data-ambience-dark] .weather-city {
-  text-shadow: 0 0 6px rgba(0, 0, 0, 0.3);
+  text-shadow: none;
 }
 
-/* 黄昏/黎明暖色背景：额外加深文字阴影 */
+/* 黄昏/黎明暖色背景 */
 body[data-ambience-tod="dusk"] .view-title,
 body[data-ambience-tod="dusk"] .card-title,
 body[data-ambience-tod="dawn"] .view-title,
 body[data-ambience-tod="dawn"] .card-title {
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.12), 0 0 12px rgba(255, 255, 255, 0.15);
+  text-shadow: none;
 }
 
 body[data-ambience-tod="dusk"] .view-desc,
@@ -2765,7 +2769,7 @@ body[data-ambience-tod="dusk"] .urgent-item-title,
 body[data-ambience-tod="dawn"] .view-desc,
 body[data-ambience-tod="dawn"] .schedule-card-title,
 body[data-ambience-tod="dawn"] .urgent-item-title {
-  text-shadow: 0 0.5px 3px rgba(0, 0, 0, 0.1);
+  text-shadow: none;
 }
 
 /* 欢迎标题在暗背景下额外提亮 */
