@@ -18,7 +18,8 @@ const Dashboard = {
     this._renderUrgent();
     this._renderTempBar();
     this._renderStats();
-    this._renderAIInsight();  // 异步调用 LLM，不阻塞其他渲染
+    // 首次加载：无缓存时才请求 LLM，有缓存则只展示缓存
+    this._renderCachedInsight();
   },
 
   /**
@@ -30,7 +31,7 @@ const Dashboard = {
   },
 
   /**
-   * 刷新
+   * 刷新（不触发 AI 提醒重新思考，只展示缓存）
    */
   refresh() {
     // 重新计算温度
@@ -38,6 +39,14 @@ const Dashboard = {
     this._renderUrgent();
     this._renderTempBar();
     this._renderStats();
+    // 刷新时只展示缓存，不重新请求 LLM
+    this._renderCachedInsight();
+  },
+
+  /**
+   * 刷新 AI 提醒（仅在新增日程时主动调用）
+   */
+  refreshAIInsight() {
     this._renderAIInsight();
   },
 
@@ -230,6 +239,32 @@ const Dashboard = {
     animateNumber(document.getElementById('stat-completed'), stats.completed);
     animateNumber(document.getElementById('stat-pending'), stats.pending);
     animateNumber(document.getElementById('stat-overdue'), stats.overdue);
+  },
+
+  /**
+   * 仅展示缓存的 AI 提醒内容（不发起 LLM 请求）
+   */
+  _renderCachedInsight() {
+    const body = document.getElementById('ai-insight-body');
+    const status = document.getElementById('ai-insight-status');
+    if (!body || !status) return;
+
+    // 检查 LLM 是否可用
+    if (typeof LLM === 'undefined' || !LLM.isConfigured()) {
+      status.innerHTML = '<span class="status-dot err"></span>未连接';
+      body.innerHTML = '<div class="ai-insight-error">配置 LLM 后可使用智能提醒功能<br><a href="javascript:LLM.openSettings()" style="color:var(--text-secondary);text-decoration:underline">前往设置</a></div>';
+      return;
+    }
+
+    const cached = this._getCachedInsight();
+    if (cached) {
+      status.innerHTML = '<span class="status-dot ok"></span>已缓存';
+      const formatted = this._escapeHtml(cached).replace(/\n/g, '<br>');
+      body.innerHTML = `<div class="ai-insight-content"><p>${formatted}</p></div>`;
+    } else {
+      // 无缓存，降级到完整请求
+      this._renderAIInsight();
+    }
   },
 
   /**

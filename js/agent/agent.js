@@ -150,7 +150,7 @@ const Agent = {
     btnAnalyze.innerHTML = '<span>&#128269;</span> 开始分析';
   },
 
-  /** 使用 LLM 分析文本（Schedule Mode） */
+  /** 使用 LLM 分析文本（Schedule Mode，支持多日程） */
   async _analyzeWithLLM(text, container) {
     const engineName = LLM.getEngineName();
 
@@ -164,7 +164,7 @@ const Agent = {
       throw e;
     }
 
-    const llmResult = llmResponse.parsed;
+    const parsedAll = llmResponse.parsedAll || [];
     const rawChoice = llmResponse.raw?.choices?.[0]?.message;
 
     if (rawChoice) {
@@ -179,36 +179,54 @@ const Agent = {
       await Utils.sleep(300);
     }
 
-    await this._addStep(container, '✅ 大模型返回结果，正在解析...', 300);
+    await this._addStep(container, `✅ 大模型返回 ${parsedAll.length} 个日程，正在解析...`, 300);
 
-    if (llmResult.title) {
-      await this._addStep(container, `📋 事件: <span class="step-highlight-event">${this._escapeHtml(llmResult.title)}</span>`, 200);
-    }
-    if (llmResult.datetime) {
-      const d = new Date(llmResult.datetime);
-      if (!isNaN(d.getTime())) {
-        const displayTime = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-        await this._addStep(container, `📅 时间: <span class="step-highlight-date">${displayTime}</span>`, 200);
+    for (let i = 0; i < parsedAll.length; i++) {
+      const llmResult = parsedAll[i];
+      await this._addStep(container, `📋 日程${parsedAll.length > 1 ? '#' + (i + 1) : ''}: <span class="step-highlight-event">${this._escapeHtml(llmResult.title)}</span>`, 200);
+      if (llmResult.datetime) {
+        const d = new Date(llmResult.datetime);
+        if (!isNaN(d.getTime())) {
+          const displayTime = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+          await this._addStep(container, `📅 时间: <span class="step-highlight-date">${displayTime}</span>`, 200);
+        }
+      }
+      if (llmResult.type) {
+        const typeMap = { deadline: '截止日期', interview: '面试/笔试', meeting: '会议', reminder: '提醒', other: '其他' };
+        await this._addStep(container, `🎯 类型: <span class="step-highlight-event">${typeMap[llmResult.type] || llmResult.type}</span>`, 200);
+      }
+      if (llmResult.icon) {
+        await this._addStep(container, `🎨 图标: <span class="step-highlight-icon">${llmResult.icon}</span>`, 200);
+      }
+      if (llmResult.priority) {
+        const priMap = { high: '🔴 高优先', medium: '🟠 中等', low: '🔵 低优先' };
+        await this._addStep(container, `⚡ 优先级: <span class="step-highlight-priority">${priMap[llmResult.priority] || llmResult.priority}</span>`, 200);
       }
     }
-    if (llmResult.type) {
-      const typeMap = { deadline: '截止日期', interview: '面试/笔试', meeting: '会议', reminder: '提醒', other: '其他' };
-      await this._addStep(container, `🎯 类型: <span class="step-highlight-event">${typeMap[llmResult.type] || llmResult.type}</span>`, 200);
-    }
-    if (llmResult.icon) {
-      await this._addStep(container, `🎨 图标: <span class="step-highlight-icon">${llmResult.icon}</span>`, 200);
-    }
-    if (llmResult.priority) {
-      const priMap = { high: '🔴 高优先', medium: '🟠 中等', low: '🔵 低优先' };
-      await this._addStep(container, `⚡ 优先级: <span class="step-highlight-priority">${priMap[llmResult.priority] || llmResult.priority}</span>`, 200);
-    }
-    if (llmResult.source) {
-      await this._addStep(container, `🏢 来源: <span class="step-highlight-source">${this._escapeHtml(llmResult.source)}</span>`, 200);
-    }
 
-    await this._addStep(container, '🎉 LLM 分析完成！请确认下方识别结果', 300);
+    await this._addStep(container, `🎉 LLM 分析完成！${parsedAll.length > 1 ? '共识别 ' + parsedAll.length + ' 个日程，请逐个确认' : '请确认下方识别结果'}`, 300);
 
-    return LLM.convertToAgentResult(llmResult, text);
+    // 返回多日程格式结果
+    if (parsedAll.length > 1) {
+      return this._buildMultiResult(parsedAll, text);
+    } else {
+      return LLM.convertToAgentResult(llmResponse.parsed, text);
+    }
+  },
+
+  /**
+   * 构建多日程结果对象
+   */
+  _buildMultiResult(llmResults, rawText) {
+    const allSchedules = [];
+    for (const llmResult of llmResults) {
+      const schedule = LLM.convertToAgentResult(llmResult, rawText);
+      allSchedules.push(schedule);
+    }
+    // 使用第一个作为主结果（向后兼容），但标记为多日程
+    const main = allSchedules[0];
+    main._multiSchedules = allSchedules;
+    return main;
   },
 
   /** 带动画的分析过程（正则降级） */
@@ -285,6 +303,14 @@ const Agent = {
       return;
     }
 
+    // ★ 多日程模式：LLM 返回了多个 create_schedule tool call
+    if (result._multiSchedules && result._multiSchedules.length > 1) {
+      this._showMultiResult(result._multiSchedules, content);
+      resultCard.classList.remove('hidden');
+      return;
+    }
+
+    // 单日程模式（原有逻辑，向后兼容）
     const mainDate = result.dates[0] || { full: '', dateStr: '', timeStr: '' };
     const eventTitle = result.events[0]?.title || '未识别事件';
     const eventType = result.events[0]?.type || 'other';
@@ -342,8 +368,112 @@ const Agent = {
     resultCard.classList.remove('hidden');
   },
 
+  /**
+   * ★ 显示多日程结果卡片列表
+   */
+  _showMultiResult(schedules, container) {
+    const iconOptions = ['⏰','💼','📅','📝','🔔','🎯','📌','💡','🟥','🟧','🟨','🟩','🟦','🟪','⬛','⬜'];
+
+    container.innerHTML = `
+      <div style="margin-bottom:12px">
+        <span style="font-size:14px;font-weight:600;color:var(--text-primary)">🎉 识别到 ${schedules.length} 个日程，请确认或修改</span>
+      </div>
+      <div id="multi-schedule-list">
+        ${schedules.map((s, i) => {
+          const date = s.dates[0] || { full: '', dateStr: '', timeStr: '' };
+          const title = s.events[0]?.title || '未识别事件';
+          const type = s.events[0]?.type || 'other';
+          const icon = s.icon || Utils.getScheduleIcon(type, s.priority);
+          return `
+          <div class="import-schedule-card" style="margin-bottom:10px">
+            <div class="import-card-header">
+              <span class="import-card-num">#${i + 1}</span>
+              <label class="import-toggle">
+                <input type="checkbox" checked data-multi-toggle="${i}" onchange="Agent._toggleMultiCard(${i})">
+                <span>导入</span>
+              </label>
+            </div>
+            <div class="import-card-body" id="multi-card-body-${i}">
+              <div class="import-field">
+                <label>📋 事件名称</label>
+                <input type="text" class="import-input" data-multi-field="title" data-multi-idx="${i}" value="${this._escapeHtml(title)}" />
+              </div>
+              <div class="import-field">
+                <label>📅 日期时间</label>
+                <input type="text" class="import-input" data-multi-field="datetime" data-multi-idx="${i}" value="${this._escapeHtml(date.full)}" />
+              </div>
+              <div class="import-field-row">
+                <div class="import-field">
+                  <label>⚡ 优先级</label>
+                  <select class="import-select" data-multi-field="priority" data-multi-idx="${i}">
+                    <option value="high" ${s.priority === 'high' ? 'selected' : ''}>🔴 高优先</option>
+                    <option value="medium" ${s.priority === 'medium' ? 'selected' : ''}>🟠 中等</option>
+                    <option value="low" ${s.priority === 'low' ? 'selected' : ''}>🔵 低优先</option>
+                  </select>
+                </div>
+                <div class="import-field">
+                  <label>📂 类型</label>
+                  <select class="import-select" data-multi-field="type" data-multi-idx="${i}">
+                    <option value="deadline" ${type === 'deadline' ? 'selected' : ''}>截止日期</option>
+                    <option value="interview" ${type === 'interview' ? 'selected' : ''}>面试</option>
+                    <option value="meeting" ${type === 'meeting' ? 'selected' : ''}>会议</option>
+                    <option value="reminder" ${type === 'reminder' ? 'selected' : ''}>提醒</option>
+                    <option value="other" ${type === 'other' || !type ? 'selected' : ''}>其他</option>
+                  </select>
+                </div>
+              </div>
+              <div class="import-field">
+                <label>🎨 图标</label>
+                <div class="import-icon-row" data-multi-field="icon" data-multi-idx="${i}">
+                  ${iconOptions.map(ic => `<button type="button" class="import-icon-btn ${icon === ic ? 'active' : ''}" data-icon="${ic}" onclick="Agent._selectMultiIcon(${i}, '${ic}')">${ic}</button>`).join('')}
+                </div>
+                <input type="hidden" data-multi-icon-hidden="${i}" value="${icon}" />
+              </div>
+              <div class="import-field">
+                <label>🏢 来源</label>
+                <input type="text" class="import-input" data-multi-field="source" data-multi-idx="${i}" value="${this._escapeHtml(s.source || '')}" />
+              </div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    `;
+
+    // 标记为多日程模式
+    this.currentResult._isMultiMode = true;
+    this._multiScheduleCount = schedules.length;
+  },
+
+  /** 切换多日程卡片启用/禁用 */
+  _toggleMultiCard(index) {
+    const checkbox = document.querySelector(`input[data-multi-toggle="${index}"]`);
+    const body = document.getElementById(`multi-card-body-${index}`);
+    if (body) {
+      body.style.opacity = checkbox?.checked ? '1' : '0.4';
+      body.style.pointerEvents = checkbox?.checked ? 'auto' : 'none';
+    }
+  },
+
+  /** 选择多日程卡片图标 */
+  _selectMultiIcon(index, icon) {
+    document.querySelectorAll(`.import-icon-row[data-multi-idx="${index}"] .import-icon-btn`).forEach(btn => {
+      btn.classList.remove('active');
+    });
+    const activeBtn = document.querySelector(`.import-icon-btn[data-icon="${icon}"][onclick*="${index}"]`);
+    if (activeBtn) activeBtn.classList.add('active');
+    const hidden = document.querySelector(`[data-multi-icon-hidden="${index}"]`);
+    if (hidden) hidden.value = icon;
+  },
+
   confirmSchedule() {
     if (!this.currentResult) return;
+
+    // ★ 多日程模式：批量创建
+    if (this.currentResult._isMultiMode && this._multiScheduleCount > 1) {
+      return this._confirmMultiSchedules();
+    }
+
+    // 单日程模式（原有逻辑）
     const title = document.getElementById('result-title')?.value?.trim();
     const datetimeStr = document.getElementById('result-datetime')?.value?.trim();
     const priority = document.getElementById('result-priority')?.value;
@@ -361,7 +491,60 @@ const Agent = {
     Reminder.showToast(`✅ 日程已添加！${icon}`, 'success');
     this.reset();
 
-    if (typeof Dashboard !== 'undefined') Dashboard.refresh();
+    if (typeof Dashboard !== 'undefined') {
+      Dashboard.refresh();
+      Dashboard.refreshAIInsight();
+    }
+    if (typeof Calendar !== 'undefined') Calendar.refresh();
+  },
+
+  /**
+   * ★ 批量确认多日程
+   */
+  _confirmMultiSchedules() {
+    let added = 0;
+    const count = this._multiScheduleCount;
+
+    for (let i = 0; i < count; i++) {
+      const checkbox = document.querySelector(`input[data-multi-toggle="${i}"]`);
+      if (!checkbox?.checked) continue;
+
+      const title = document.querySelector(`input[data-multi-field="title"][data-multi-idx="${i}"]`)?.value?.trim();
+      const datetimeStr = document.querySelector(`input[data-multi-field="datetime"][data-multi-idx="${i}"]`)?.value?.trim();
+      const priority = document.querySelector(`select[data-multi-field="priority"][data-multi-idx="${i}"]`)?.value;
+      const type = document.querySelector(`select[data-multi-field="type"][data-multi-idx="${i}"]`)?.value;
+      const source = document.querySelector(`input[data-multi-field="source"][data-multi-idx="${i}"]`)?.value?.trim();
+      const icon = document.querySelector(`[data-multi-icon-hidden="${i}"]`)?.value;
+
+      if (!title || !datetimeStr) continue;
+
+      const datetime = this._parseToISO(datetimeStr);
+      if (!datetime) continue;
+
+      ScheduleManager.add({
+        title,
+        datetime,
+        priority: priority || 'medium',
+        type: type || 'other',
+        icon: icon || Utils.getScheduleIcon(type, priority),
+        source: source || '文本提取',
+        description: this.currentResult.rawText?.substring(0, 200) || ''
+      });
+      added++;
+    }
+
+    if (added === 0) {
+      Reminder.showToast('⚠️ 没有勾选任何日程', 'warning');
+      return;
+    }
+
+    Reminder.showToast(`✅ 成功导入 ${added} 个日程！`, 'success', 4000);
+    this.reset();
+
+    if (typeof Dashboard !== 'undefined') {
+      Dashboard.refresh();
+      Dashboard.refreshAIInsight();
+    }
     if (typeof Calendar !== 'undefined') Calendar.refresh();
   },
 

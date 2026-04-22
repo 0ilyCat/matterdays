@@ -12,7 +12,9 @@ const Storage = {
     WEATHER_LOCATION: 'matterdays_weather_location',
     CONTACTS: 'matterdays_contacts',
     USER_PROFILE: 'matterdays_user_profile',   // 🆕 用户自身画像
-    CHAT_SESSIONS: 'matterdays_chat_sessions'  // 🆕 Chat 会话历史
+    CHAT_SESSIONS: 'matterdays_chat_sessions', // 🆕 Chat 会话历史
+    MOCK_EMAILS: 'matterdays_mock_emails',     // 🆕 邮件中心示例邮件
+    IMPORTED_EMAILS: 'matterdays_imported_emails' // 🆕 已导入邮件 ID 记录
   },
 
   /**

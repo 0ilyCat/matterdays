@@ -18,10 +18,10 @@
   --temp-relaxed: #2ED573;
 
   /* Glass */
-  --glass-bg: rgba(255, 255, 255, 0.18);
-  --glass-border: rgba(255, 255, 255, 0.35);
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-  --glass-blur: 16px;
+  --glass-bg: rgba(255, 255, 255, 0.22);
+  --glass-border: rgba(255, 255, 255, 0.40);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.04);
+  --glass-blur: 20px;
 
   /* Neumorphism */
   --neu-bg: #F2E0D4;
@@ -44,7 +44,8 @@
   --space-2xl: 48px;
 
   /* Typography */
-  --font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-brand: 'Pacifico', cursive;
   --font-size-xs: 12px;
   --font-size-sm: 13px;
   --font-size-md: 14px;
@@ -91,6 +92,24 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 选中文字颜色 */
+::selection {
+  background: rgba(255, 107, 157, 0.25);
+  color: inherit;
+}
+
+/* 链接统一风格 */
+a {
+  color: var(--temp-low);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+a:hover {
+  color: var(--temp-urgent);
 }
 
 /* === Background Decoration === */
@@ -159,12 +178,12 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--space-lg);
-  background: rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border-bottom: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.32);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.45);
   z-index: 1000;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 12px rgba(0, 0, 0, 0.03), 0 4px 24px rgba(0, 0, 0, 0.02);
 }
 
 /* === Navbar 文字可读性增强（氛围引擎适配） === */
@@ -199,6 +218,22 @@ body[data-ambience-tod="night"] .navbar {
   user-select: none;
 }
 
+.brand-text {
+  font-family: var(--font-brand);
+  font-size: 22px;
+  letter-spacing: 0.5px;
+  background: linear-gradient(135deg, #FF6B9D 0%, #E8A0BF 40%, #C44569 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
+  transition: opacity 0.3s ease;
+}
+
+.nav-brand:hover .brand-text {
+  opacity: 0.85;
+}
+
 /* 暖色背景下品牌名微调，避免跟背景撞色 */
 body[data-ambience-tod="dusk"] .nav-brand,
 body[data-ambience-tod="dawn"] .nav-brand {
@@ -206,8 +241,24 @@ body[data-ambience-tod="dawn"] .nav-brand {
   text-shadow: 0 1px 2px rgba(255, 240, 220, 0.5);
 }
 
+/* 暖色背景：品牌渐变用更鲜明的暖色调 */
+body[data-ambience-tod="dusk"] .brand-text,
+body[data-ambience-tod="dawn"] .brand-text {
+  background: linear-gradient(135deg, #FF8C42 0%, #E85D75 40%, #C44569 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* 夜间：品牌渐变更亮 */
+body[data-ambience-tod="night"] .brand-text {
+  background: linear-gradient(135deg, #FF9DC4 0%, #E8A0BF 40%, #D4A0D0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
 .brand-icon {
-  font-size: 24px;
+  font-size: 22px;
+  filter: drop-shadow(0 1px 3px rgba(255, 107, 157, 0.3));
 }
 
 .nav-tabs {
@@ -225,20 +276,22 @@ body[data-ambience-tod="dawn"] .nav-brand {
   color: var(--text-secondary);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  transition: all var(--transition-fast);
+  transition: all var(--transition-normal);
   cursor: pointer;
+  position: relative;
 }
 
 .nav-tab:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.35);
   color: var(--text-primary);
+  transform: translateY(-1px);
 }
 
 .nav-tab.active {
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.55);
   color: var(--text-primary);
   font-weight: var(--font-weight-semibold);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.2) inset;
 }
 
 /* 黄昏/黎明：tab 激活态用暖白底 + 加深文字 */
@@ -305,21 +358,36 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
 /* === Glass Card === */
 .card {
   border-radius: var(--radius-lg);
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal), background 2s ease, border-color 2s ease;
 }
 
 .glass-card {
   background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   padding: var(--space-lg);
   margin-bottom: var(--space-lg);
+  position: relative;
+}
+
+/* 卡片顶部高光线（精致感） */
+.glass-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5) 30%, rgba(255, 255, 255, 0.5) 70%, transparent);
+  border-radius: 1px;
+  pointer-events: none;
 }
 
 .glass-card:hover {
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04);
+  transform: translateY(-2px);
 }
 
 .card-header {
@@ -350,23 +418,40 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: all var(--transition-normal);
   user-select: none;
+  letter-spacing: 0.2px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 按钮点击涟漪底色 */
+.btn-neu::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0);
+  transition: background 0.15s ease;
+  pointer-events: none;
+}
+
+.btn-neu:active::after {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .btn-neu-primary {
   background: var(--neu-bg);
   color: var(--text-primary);
   box-shadow:
-    4px 4px 10px var(--neu-shadow-dark),
-    -4px -4px 10px var(--neu-shadow-light);
+    4px 4px 12px var(--neu-shadow-dark),
+    -4px -4px 12px var(--neu-shadow-light);
 }
 
 .btn-neu-primary:hover {
   box-shadow:
-    6px 6px 14px var(--neu-shadow-dark),
-    -6px -6px 14px var(--neu-shadow-light);
-  transform: translateY(-1px);
+    6px 6px 16px var(--neu-shadow-dark),
+    -6px -6px 16px var(--neu-shadow-light);
+  transform: translateY(-2px);
 }
 
 .btn-neu-primary:active {
@@ -380,6 +465,21 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   opacity: 0.5;
   cursor: not-allowed;
   transform: none;
+}
+
+.btn-neu-primary:focus-visible {
+  outline: 2px solid rgba(255, 107, 157, 0.5);
+  outline-offset: 2px;
+}
+
+.btn-neu-secondary:focus-visible {
+  outline: 2px solid rgba(84, 160, 255, 0.5);
+  outline-offset: 2px;
+}
+
+.btn-neu-ghost:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.5);
+  outline-offset: 2px;
 }
 
 .btn-neu-secondary {
@@ -488,13 +588,15 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
 }
 
 .welcome-title {
-  font-size: 32px;
+  font-size: 34px;
   font-weight: var(--font-weight-bold);
   margin-bottom: var(--space-xs);
   background: linear-gradient(135deg, var(--temp-important), var(--temp-normal));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  letter-spacing: -0.3px;
+  line-height: 1.3;
 }
 
 .welcome-date {
@@ -521,6 +623,14 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   background: rgba(255, 71, 87, 0.08);
   border-radius: var(--radius-md);
   animation: slideInLeft 0.4s ease;
+  transition: transform var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+  cursor: pointer;
+}
+
+.urgent-item:hover {
+  transform: translateX(4px);
+  background: rgba(255, 71, 87, 0.13);
+  box-shadow: 0 4px 16px rgba(255, 71, 87, 0.08);
 }
 
 @keyframes slideInLeft {
@@ -563,12 +673,39 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   overflow: hidden;
   margin-bottom: var(--space-md);
   min-height: 24px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
 .temp-bar-segment {
   height: 100%;
-  transition: width var(--transition-slow);
+  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
   min-width: 2px;
+  position: relative;
+}
+
+.temp-bar-segment:first-child {
+  border-radius: var(--radius-full) 0 0 var(--radius-full);
+}
+
+.temp-bar-segment:last-child {
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+}
+
+.temp-bar-segment:only-child {
+  border-radius: var(--radius-full);
+}
+
+/* 温度段内光泽 */
+.temp-bar-segment::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: linear-gradient(to bottom, rgba(255,255,255,0.25), transparent);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 .temp-legend {
@@ -584,6 +721,11 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   gap: 6px;
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
+  transition: color var(--transition-fast);
+}
+
+.legend-item:hover {
+  color: var(--text-primary);
 }
 
 .legend-dot {
@@ -591,6 +733,7 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   height: 10px;
   border-radius: 50%;
   display: inline-block;
+  box-shadow: 0 0 6px currentColor;
 }
 
 
@@ -604,15 +747,23 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
 .stat-card {
   text-align: center;
   padding: var(--space-lg) var(--space-md);
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
 }
 
 .stat-number {
-  font-size: 36px;
-  font-weight: var(--font-weight-bold);
+  font-size: 40px;
+  font-weight: 800;
   background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  letter-spacing: -1px;
+  line-height: 1.1;
 }
 
 .stat-label {
@@ -986,6 +1137,8 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   justify-content: center;
   width: 100%;
   height: 100%;
+  font-size: 7vmin;
+  line-height: 1;
   transition: transform 0.15s ease;
   overflow: hidden;
 }
@@ -1249,6 +1402,69 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   gap: var(--space-sm);
 }
 
+/* Inbox Tabs */
+.inbox-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: var(--space-md);
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-lg);
+  padding: 4px;
+}
+
+.inbox-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  font-family: inherit;
+}
+
+.inbox-tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+}
+
+.inbox-tab.active {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--text-primary);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.inbox-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.inbox-tab.active .inbox-tab-count {
+  background: var(--temp-low);
+  color: white;
+}
+
+.inbox-tab[data-tab="imported"].active .inbox-tab-count {
+  background: var(--temp-relaxed);
+  color: white;
+}
+
 /* Mail Item */
 .mail-item {
   display: flex;
@@ -1391,6 +1607,149 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
 .mail-parsed-badge.not-found {
   background: rgba(178, 190, 195, 0.15);
   color: var(--text-muted);
+}
+.mail-parsed-badge.imported {
+  background: rgba(46, 213, 115, 0.15);
+  color: var(--temp-relaxed);
+}
+
+/* === Import Preview Panel === */
+.import-preview-panel {
+  padding: 16px;
+}
+.import-preview-header {
+  margin-bottom: 16px;
+}
+.import-preview-header h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.import-preview-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.import-schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.import-schedule-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 14px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.import-schedule-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--glass-shadow);
+}
+.import-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.import-card-num {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--temp-important);
+  background: rgba(255, 99, 72, 0.12);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.import-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.import-toggle input[type="checkbox"] {
+  accent-color: var(--temp-important);
+  width: 16px;
+  height: 16px;
+}
+.import-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: opacity 0.2s;
+}
+.import-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.import-field > label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.import-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.import-input, .import-select {
+  background: rgba(255,255,255,0.25);
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.import-input:focus, .import-select:focus {
+  border-color: var(--temp-important);
+}
+.import-select {
+  cursor: pointer;
+  appearance: auto;
+}
+.import-icon-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.import-icon-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 8px;
+  background: rgba(255,255,255,0.1);
+  cursor: pointer;
+  font-size: 16px;
+  transition: all 0.15s;
+}
+.import-icon-btn:hover {
+  background: rgba(255,255,255,0.3);
+  transform: scale(1.1);
+}
+.import-icon-btn.active {
+  background: rgba(255,255,255,0.4);
+  border-color: var(--temp-important);
+  box-shadow: 0 0 0 2px rgba(255,99,72,0.3);
+}
+.import-preview-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255,255,255,0.2);
 }
 
 /* Scan Animation */
@@ -1596,10 +1955,17 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   display: block;
   margin-bottom: var(--space-md);
   opacity: 0.6;
+  animation: emptyFloat 3s ease-in-out infinite;
+}
+
+@keyframes emptyFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
 }
 
 .empty-state p {
   font-size: var(--font-size-md);
+  line-height: 1.7;
 }
 
 /* === Hidden === */
@@ -1745,9 +2111,10 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
   flex-wrap: wrap;
 }
 
-/* === Scrollbar === */
+/* === Scrollbar — 统一美化 === */
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -1755,12 +2122,19 @@ body[data-ambience-tod="dawn"] .nav-tab.active {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.12);
+  background: rgba(0, 0, 0, 0.10);
   border-radius: var(--radius-full);
+  transition: background 0.2s;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+/* Firefox 滚动条 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.10) transparent;
 }
 
 /* ============================================
@@ -2334,6 +2708,64 @@ body[data-ambience-tod] .nav-tab {
 .glass-card {
   background: var(--ambience-card-bg) !important;
   border-color: var(--ambience-card-border) !important;
+}
+
+/* === 全局文字可读性增强：自适应 text-shadow ===
+   亮背景用深色阴影，暗背景用亮色光晕
+   确保任何天气×时段组合下文字都有足够对比度 */
+
+/* 标题级文字 */
+.view-title,
+.card-title,
+.welcome-title,
+.stat-number {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: text-shadow 2s ease, color 2s ease;
+}
+
+/* 正文文字 */
+.view-desc,
+.schedule-card-title,
+.urgent-item-title,
+.weather-desc,
+.weather-temp,
+.weather-city {
+  text-shadow: 0 0.5px 2px rgba(0, 0, 0, 0.04);
+  transition: text-shadow 2s ease, color 2s ease;
+}
+
+/* 暗背景模式：亮色光晕增强可读性 */
+body[data-ambience-dark] .view-title,
+body[data-ambience-dark] .card-title,
+body[data-ambience-dark] .welcome-title,
+body[data-ambience-dark] .stat-number {
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+body[data-ambience-dark] .view-desc,
+body[data-ambience-dark] .schedule-card-title,
+body[data-ambience-dark] .urgent-item-title,
+body[data-ambience-dark] .weather-desc,
+body[data-ambience-dark] .weather-temp,
+body[data-ambience-dark] .weather-city {
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.3);
+}
+
+/* 黄昏/黎明暖色背景：额外加深文字阴影 */
+body[data-ambience-tod="dusk"] .view-title,
+body[data-ambience-tod="dusk"] .card-title,
+body[data-ambience-tod="dawn"] .view-title,
+body[data-ambience-tod="dawn"] .card-title {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.12), 0 0 12px rgba(255, 255, 255, 0.15);
+}
+
+body[data-ambience-tod="dusk"] .view-desc,
+body[data-ambience-tod="dusk"] .schedule-card-title,
+body[data-ambience-tod="dusk"] .urgent-item-title,
+body[data-ambience-tod="dawn"] .view-desc,
+body[data-ambience-tod="dawn"] .schedule-card-title,
+body[data-ambience-tod="dawn"] .urgent-item-title {
+  text-shadow: 0 0.5px 3px rgba(0, 0, 0, 0.1);
 }
 
 /* 欢迎标题在暗背景下额外提亮 */
@@ -3286,6 +3718,17 @@ body[data-ambience-tod="dusk"]::before {
   .stats-row {
     grid-template-columns: repeat(2, 1fr);
   }
+
+  /* 移动端 glass-card 紧凑化 */
+  .glass-card {
+    padding: var(--space-md);
+  }
+
+  /* 移动端 welcome 间距缩减 */
+  .welcome-section {
+    margin-bottom: var(--space-lg);
+    padding: var(--space-md) 0;
+  }
 }
 
 @media (max-width: 480px) {
@@ -3303,6 +3746,26 @@ body[data-ambience-tod="dusk"]::before {
 
   .nav-actions {
     display: none;
+  }
+
+  /* 小屏幕统计卡 */
+  .stat-number {
+    font-size: 32px;
+  }
+
+  .stat-card {
+    padding: var(--space-md) var(--space-sm);
+  }
+
+  /* 紧急项紧凑化 */
+  .urgent-item {
+    padding: var(--space-sm) var(--space-md);
+    gap: var(--space-sm);
+  }
+
+  .urgent-item-countdown {
+    font-size: var(--font-size-lg);
+    min-width: 50px;
   }
 }
 
@@ -4026,4 +4489,159 @@ body[data-ambience-tod="dusk"]::before {
 }
 
 /* Agent Chat 氛围适配已由 JS 变量系统驱动，无需硬编码覆盖 */
+
+/* ============================================
+   🎨 Extra Polish — 大师级细节增强
+   ============================================ */
+
+/* 1. 页面入场动画 */
+.view.active {
+  animation: viewFadeIn 0.4s ease, viewContentSlide 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes viewContentSlide {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 2. 卡片标题前的装饰圆点 */
+.card-header .card-icon {
+  transition: transform 0.3s ease;
+}
+
+.glass-card:hover .card-header .card-icon {
+  transform: scale(1.15) rotate(-5deg);
+}
+
+/* 3. Toast 消息入场更柔和 */
+.toast {
+  animation: toastIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+/* 4. 模态弹窗背景更柔和 */
+.modal-overlay {
+  background: rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* 5. Neumorphism 按钮的统一 hover 微光效果 */
+.btn-neu-primary:hover {
+  box-shadow:
+    6px 6px 16px var(--neu-shadow-dark),
+    -6px -6px 16px var(--neu-shadow-light),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+/* 6. 输入框聚焦时的精致光环 */
+.agent-textarea:focus,
+.filter-input:focus,
+.city-search-input:focus,
+.llm-input:focus,
+.contacts-search:focus {
+  border-color: rgba(255, 107, 157, 0.35);
+  box-shadow: 0 0 0 3px rgba(255, 107, 157, 0.06), 0 2px 8px rgba(255, 107, 157, 0.06);
+}
+
+/* 7. 天气卡片的呼吸动画 */
+.weather-card {
+  animation: cardBreath 4s ease-in-out infinite;
+}
+
+@keyframes cardBreath {
+  0%, 100% { box-shadow: var(--glass-shadow); }
+  50% { box-shadow: 0 8px 36px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04); }
+}
+
+/* 8. Toggle 开关的丝滑过渡 */
+.toggle-track {
+  transition: background 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s ease;
+}
+
+.toggle-thumb {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
+}
+
+.toggle-track.active .toggle-thumb {
+  box-shadow: 0 2px 6px rgba(46, 213, 115, 0.3);
+}
+
+/* 9. Badge 的精致感 */
+.badge-v2 {
+  box-shadow: 0 2px 8px rgba(255, 99, 72, 0.2);
+  letter-spacing: 0.5px;
+}
+
+/* 10. 暗模式下卡片顶部高光线的微调 */
+body[data-ambience-dark] .glass-card::before {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12) 30%, rgba(255, 255, 255, 0.12) 70%, transparent);
+}
+
+/* 11. Nav actions 按钮hover */
+.btn-icon:hover {
+  background: rgba(255, 255, 255, 0.35);
+  color: var(--text-primary);
+  transform: scale(1.08);
+}
+
+.btn-icon {
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 12. Schedule card 的精致左边框渐变 */
+.schedule-card {
+  border-left-width: 3px;
+  border-left-style: solid;
+  border-image: linear-gradient(to bottom, var(--temp-normal), transparent) 1;
+}
+
+.schedule-card.priority-high {
+  border-image: linear-gradient(to bottom, var(--temp-urgent), transparent) 1;
+}
+
+.schedule-card.priority-medium {
+  border-image: linear-gradient(to bottom, var(--temp-important), transparent) 1;
+}
+
+.schedule-card.priority-low {
+  border-image: linear-gradient(to bottom, var(--temp-low), transparent) 1;
+}
+
+/* 13. 暗背景下的 calendar-day 优化 */
+body[data-ambience-dark] .calendar-day:not(.today) {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow:
+    3px 3px 8px rgba(0, 0, 0, 0.2),
+    -3px -3px 8px rgba(255, 255, 255, 0.03);
+}
+
+/* 14. 欢迎日期的呼吸感 */
+.welcome-date {
+  transition: color 2s ease, text-shadow 2s ease;
+  animation: dateFadeIn 0.8s ease 0.2s both;
+}
+
+@keyframes dateFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 15. AI insight float 的精致底部渐变 */
+.ai-insight-float-body::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 24px;
+  background: linear-gradient(to top, rgba(255,255,255,0.08), transparent);
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.ai-insight-float-body {
+  position: relative;
+}
 

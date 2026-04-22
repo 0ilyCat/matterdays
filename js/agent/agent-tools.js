@@ -59,7 +59,10 @@ Agent._tcCreateSchedule = function(args) {
 
     // 自动刷新相关视图
     setTimeout(() => {
-      if (typeof Dashboard !== 'undefined') Dashboard.refresh();
+      if (typeof Dashboard !== 'undefined') {
+        Dashboard.refresh();
+        Dashboard.refreshAIInsight(); // 新增日程后重新生成 AI 提醒
+      }
       if (typeof Calendar !== 'undefined') Calendar.refresh();
     }, 100);
 

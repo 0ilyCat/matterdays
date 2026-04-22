@@ -4,7 +4,7 @@
    ============================================ */
 
 const App = {
-  currentView: 'dashboard',
+  currentView: null,  // 初始为 null，允许首次加载时执行 Dashboard.init()
   _isClearingAll: false,  // 防抖标志
 
   /**

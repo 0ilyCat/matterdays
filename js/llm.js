@@ -175,6 +175,10 @@ const LLM = {
 2. 提取事件的核心信息：标题、时间、类型、优先级、图标、来源
 3. 必须调用 create_schedule 工具返回结构化数据
 
+## ★ 多日程规则（重要！）
+- 如果文本中包含**多个**不同的日程，请为每个日程**分别调用一次** create_schedule
+- 例如：邮件中同时提到面试时间和截止日期，应调用 2 次 create_schedule
+
 ## 重要规则
 - datetime 必须是 ISO 8601 格式（如 2026-04-21T00:00:00）
 - 如果文本中只有日期没有具体时间，时间部分设为 T00:00:00
@@ -567,16 +571,24 @@ const LLM = {
   // ============================================
 
   /**
-   * 分析文本 → 提取日程（Schedule Mode 原有方法，保持不变）
+   * 分析文本 → 提取日程（Schedule Mode，支持多日程）
+   * @returns {Promise<{parsed: Object|Array, parsedAll: Array, raw: Object}>}
    */
   async analyzeText(text) {
     const raw = await this._callAPI({
       messages: this.buildMessages(text),
       tools: [this.TOOL_CREATE_SCHEDULE],
       temperature: 0.1,
-      maxTokens: 1024
+      maxTokens: 2048
     });
-    return { parsed: this.parseToolCall(raw), raw };
+
+    // 尝试解析所有 tool calls
+    const parsedAll = this.parseToolCallAll(raw);
+
+    // 向后兼容：parsed 取第一个
+    const parsed = parsedAll.length > 0 ? parsedAll[0] : this.parseToolCall(raw);
+
+    return { parsed, parsedAll, raw };
   },
 
   // ============================================
@@ -710,6 +722,7 @@ const LLM = {
 
   /**
    * 从 LLM 响应中提取 tool_call 参数（Schedule Mode 用，向后兼容）
+   * 只返回第一个 create_schedule 的参数
    */
   parseToolCall(response) {
     try {
@@ -737,6 +750,34 @@ const LLM = {
     } catch (e) {
       console.error('LLM.parseToolCall error:', e);
       throw new Error(`解析 LLM 响应失败: ${e.message}`);
+    }
+  },
+
+  /**
+   * 从 LLM 响应中提取所有 create_schedule tool_call 参数
+   * @returns {Array<Object>} 所有日程参数的数组
+   */
+  parseToolCallAll(response) {
+    try {
+      const choice = response.choices?.[0];
+      if (!choice) return [];
+
+      const toolCalls = choice.message?.tool_calls;
+      if (!toolCalls || toolCalls.length === 0) return [];
+
+      const results = [];
+      for (const tc of toolCalls) {
+        if (tc.function?.name === 'create_schedule' && tc.function?.arguments) {
+          try {
+            results.push(JSON.parse(tc.function.arguments));
+          } catch (e) {
+            console.warn('[LLM] parseToolCallAll 解析失败:', e);
+          }
+        }
+      }
+      return results;
+    } catch (e) {
+      return [];
     }
   },
 

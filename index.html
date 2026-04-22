@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MatterDays - 时间有温度</title>
+  <!-- Google Fonts: Pacifico (品牌艺术字) + Inter (UI正文字体) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -357,12 +361,20 @@
 
           <!-- Inbox -->
           <div class="inbox-container">
-            <div class="inbox-toolbar">
+            <div class="inbox-toolbar" id="inbox-toolbar">
               <button class="btn-neu btn-neu-primary" id="btn-scan-mails" onclick="Mail.startScan()">
                 <span>&#128269;</span> 扫描新邮件
               </button>
               <button class="btn-neu btn-neu-secondary" id="btn-import-schedules" onclick="Mail.importSelected()" disabled>
                 <span>&#128230;</span> 批量导入 (<span id="selected-count">0</span>)
+              </button>
+            </div>
+            <div class="inbox-tabs" id="inbox-tabs">
+              <button class="inbox-tab active" data-tab="pending" onclick="Mail.switchTab('pending')">
+                <span class="inbox-tab-count" id="pending-count">0</span> 未导入
+              </button>
+              <button class="inbox-tab" data-tab="imported" onclick="Mail.switchTab('imported')">
+                <span class="inbox-tab-count" id="imported-count">0</span> 已导入
               </button>
             </div>
             <div class="inbox-list" id="inbox-list"></div>
